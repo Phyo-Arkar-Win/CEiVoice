@@ -186,9 +186,22 @@ export function initials(name = "") {
   return (parts[0][0] + (parts[1]?.[0] || "")).toUpperCase();
 }
 
-export function Avatar({ name, size = "md", className }) {
+const AVATAR_SIZES = { sm: "size-7 text-[11px]", md: "size-9 text-xs", lg: "size-11 text-sm", xl: "size-24 text-2xl" };
+
+/** Shows the profile picture when `src` is set, otherwise coloured initials. */
+export function Avatar({ name, src, size = "md", className }) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className={cx("inline-block shrink-0 rounded-full object-cover ring-1 ring-black/5", AVATAR_SIZES[size], className)}
+      />
+    );
+  }
   const tone = AVATAR_TONES[[...String(name || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_TONES.length];
-  const sizes = { sm: "size-7 text-[11px]", md: "size-9 text-xs", lg: "size-11 text-sm" };
+  const sizes = AVATAR_SIZES;
   return (
     <span
       className={cx("inline-flex shrink-0 items-center justify-center rounded-full font-semibold", tone, sizes[size], className)}

@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import TrackTicket from './pages/TrackingTicketNL';
 import Unauthorized, { NotFound } from './pages/Unauthorized';
+import ProfileSettings from './pages/ProfileSettings';
 
 // User
 import Dashboard from "./pages/User/Dashboard";
@@ -38,6 +39,13 @@ const App = () => {
         <Route path="/signup" element={<Signup />} />
         <Route path="/trackticket" element={<TrackTicket />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
+
+        {/* Every signed-in role */}
+        <Route path="/profile" element={
+          <ProtectedRoute allowedRoles={["user", "assignee", "admin"]}>
+            <ProfileSettings />
+          </ProtectedRoute>
+        } />
 
         {/* User Routes */}
         <Route path="/dashboard" element={

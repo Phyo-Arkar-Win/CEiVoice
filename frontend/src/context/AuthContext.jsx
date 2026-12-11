@@ -35,7 +35,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const value = useMemo(() => ({ user, role, login, logout }), [user, role]);
+  // Merge fresh profile fields (name, avatar, …) into the signed-in user and keep them across reloads.
+  const updateUser = (changes) => {
+    setUser((current) => {
+      const next = { ...current, ...changes };
+      localStorage.setItem("user", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const value = useMemo(() => ({ user, role, login, logout, updateUser }), [user, role]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

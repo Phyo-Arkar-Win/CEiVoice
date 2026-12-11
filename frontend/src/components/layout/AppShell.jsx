@@ -11,6 +11,7 @@ import {
   X,
   PlusCircle,
   Search,
+  Settings,
 } from "lucide-react";
 import ceiLogo from "@/assets/cei.png";
 import { useAuth } from "@/context/AuthContext";
@@ -36,9 +37,13 @@ const NAV = {
 
 const ROLE_LABEL = { admin: "Administrator", assignee: "Assignee", user: "Member" };
 
+// Staff have no use for the public landing page, so their logo goes to their own dashboard.
+const LOGO_HOME = { admin: "/admin_dashboard", assignee: "/assignee_dashboard" };
+
 export function Logo({ dark = false, className }) {
+  const { role } = useAuth();
   return (
-    <Link to="/" className={cx("flex items-center gap-2.5", className)}>
+    <Link to={LOGO_HOME[role] || "/"} className={cx("flex items-center gap-2.5", className)}>
       <span className={cx("flex size-9 items-center justify-center rounded-xl", dark ? "bg-white" : "bg-white ring-1 ring-ink-200")}>
         <img src={ceiLogo} alt="" className="size-7 object-contain" />
       </span>
@@ -104,12 +109,28 @@ function Sidebar({ role, onNavigate }) {
       </nav>
 
       <div className="m-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/[0.06]">
-        <div className="flex items-center gap-3">
-          <Avatar name={user?.name || user?.email} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{user?.name || "Signed in"}</p>
-            <p className="truncate text-xs text-ink-500">{ROLE_LABEL[role]}</p>
-          </div>
+        <div className="flex items-center gap-1">
+          <Link
+            to="/profile"
+            onClick={onNavigate}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 -m-1 transition hover:bg-white/[0.06]"
+            title="Profile settings"
+          >
+            <Avatar name={user?.name || user?.email} src={user?.avatar} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-white">{user?.name || "Signed in"}</p>
+              <p className="truncate text-xs text-ink-500">{ROLE_LABEL[role]}</p>
+            </div>
+          </Link>
+          <Link
+            to="/profile"
+            onClick={onNavigate}
+            className="rounded-lg p-2 text-ink-500 transition hover:bg-white/10 hover:text-white"
+            aria-label="Profile settings"
+            title="Profile settings"
+          >
+            <Settings className="size-4" />
+          </Link>
           <button
             onClick={handleLogout}
             className="rounded-lg p-2 text-ink-500 transition hover:bg-white/10 hover:text-white"
@@ -201,12 +222,18 @@ export function UserShell({ children, wide = false }) {
             </nav>
           </div>
 
-          <div className="hidden items-center gap-3 md:flex">
-            <div className="text-right leading-tight">
-              <p className="text-sm font-medium text-ink-900">{user?.name || "User"}</p>
-              <p className="text-xs text-ink-500">{user?.email}</p>
-            </div>
-            <Avatar name={user?.name || user?.email} />
+          <div className="hidden items-center gap-1 md:flex">
+            <Link
+              to="/profile"
+              className="flex items-center gap-3 rounded-xl py-1 pr-1 pl-3 transition hover:bg-ink-100"
+              title="Profile settings"
+            >
+              <div className="text-right leading-tight">
+                <p className="text-sm font-medium text-ink-900">{user?.name || "User"}</p>
+                <p className="text-xs text-ink-500">{user?.email}</p>
+              </div>
+              <Avatar name={user?.name || user?.email} src={user?.avatar} />
+            </Link>
             <button
               onClick={handleLogout}
               className="ml-1 rounded-lg p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900"
@@ -233,10 +260,11 @@ export function UserShell({ children, wide = false }) {
               ))}
             </nav>
             <div className="mt-3 flex items-center justify-between border-t border-ink-100 pt-3">
-              <div className="flex items-center gap-3">
-                <Avatar name={user?.name || user?.email} size="sm" />
+              <Link to="/profile" className="flex items-center gap-3">
+                <Avatar name={user?.name || user?.email} src={user?.avatar} size="sm" />
                 <span className="text-sm font-medium">{user?.name || "User"}</span>
-              </div>
+                <Settings className="size-4 text-ink-400" />
+              </Link>
               <button onClick={handleLogout} className="inline-flex items-center gap-2 text-sm text-ink-600 hover:text-ink-900">
                 <LogOut className="size-4" /> Log out
               </button>
