@@ -1,32 +1,23 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import UserNavbar from "@/components/userNavbar";
+import { Lightbulb, Mail, Sparkles, SendHorizontal } from "lucide-react";
+import { UserShell } from "@/components/layout/AppShell";
+import { Alert, Button, Card, PageHeader } from "@/components/ui";
 import api from "@/api/axios";
 import { useAuth } from "../../context/AuthContext";
 
+const TIPS = ["What were you trying to do?", "What happened instead?", "Where is it (room, system, page)?", "Any deadline we should know?"];
+
 export default function SubmitReq() {
-  const navigate = useNavigate("")
+  const navigate = useNavigate();
   const { user } = useAuth();
   const email = user?.email || "";
   const [issue, setIssue] = useState("");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState();
+  const [error, setError] = useState("");
 
-  // Auto clear message/error
-  useEffect(() => {
-    if (message || error) {
-      const timer = setTimeout(() => {
-        setMessage("");
-        setError("");
-      }, 3000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [message, error]);
-
-  const handleSubmit = async () => {
-    setMessage("");
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
     setError("");
 
     if (!issue.trim()) {
@@ -36,110 +27,82 @@ export default function SubmitReq() {
 
     try {
       setLoading(true);
-      const res = await api.post("/tickets/drafts", {
-        email,
-        issue,
-      });
-      
+      const res = await api.post("/tickets/drafts", { email, issue });
       setIssue("");
-      console.log(res.data);
-      navigate("/confirmation", { state: { trackingId: res.data.ticket._id } })
-
+      navigate("/confirmation", { state: { trackingId: res.data.ticket._id } });
     } catch (err) {
       console.error(err);
-      console.log(err)
       setError("Failed to submit ticket. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  const chars = issue.trim().length;
+  const quality = chars === 0 ? 0 : chars < 40 ? 1 : chars < 120 ? 2 : 3;
+  const qualityLabel = ["", "A bit more detail helps", "Good — add specifics if you can", "Great, that's plenty"][quality];
+
   return (
-  <div className="h-screen overflow-hidden bg-background flex flex-col">
-    <UserNavbar />
+    <UserShell wide>
+      <PageHeader eyebrow="New request" title="What's going on?" description="Write it like you'd explain it to a colleague. Our assistant will turn it into a proper ticket." />
 
-    <div className="flex-1 flex justify-center px-4 py-6 overflow-hidden">
-      <div
-        className="
-          w-[90%]
-          md:w-[80%]
-          mx-auto
-          bg-white
-          rounded-2xl
-          shadow-xl
-          p-6
-          sm:p-8
-          md:p-10
-          flex
-          flex-col
-          overflow-hidden
-        "
-      >
-          <h2 className="text-2xl sm:text-3xl font-bold text-center mb-8">
-            Submit a Request
-          </h2>
-
-          <div className="flex-1">
-            <h3 className="text-lg sm:text-xl font-semibold mb-2">Email</h3>
-            <p className="mb-6 text-gray-700 break-all">{email}</p>
-
-            <h3 className="text-lg sm:text-xl font-semibold mb-2">Issue</h3>
+      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+        <form onSubmit={handleSubmit}>
+          <Card className="overflow-hidden focus-within:ring-2 focus-within:ring-brand-500">
+            <div className="flex items-center gap-2 border-b border-ink-100 px-5 py-3 text-sm text-ink-500">
+              <Mail className="size-4" />
+              Replies go to <span className="font-medium text-ink-800">{email}</span>
+            </div>
             <textarea
               value={issue}
               onChange={(e) => setIssue(e.target.value)}
-              placeholder="Please describe your issue in detail..."
-              className="
-                w-full
-                min-h-[180px]
-                sm:min-h-[220px]
-                md:min-h-[300px]
-                p-4
-                border-2
-                border-orange-400
-                rounded-xl
-                resize-none
-                outline-none
-                focus:ring-2
-                focus:ring-orange-300
-                transition
-              "
+              onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && handleSubmit()}
+              placeholder="e.g. The Wi-Fi on the 3rd floor of the engineering building keeps dropping every few minutes since Monday. It happens on both my laptop and phone…"
+              autoFocus
+              className="block min-h-[300px] w-full resize-y px-5 py-4 text-[16px] leading-relaxed placeholder:text-ink-300 focus:outline-none"
             />
-          </div>
+            <div className="flex flex-col gap-3 border-t border-ink-100 bg-ink-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex gap-1">
+                  {[1, 2, 3].map((i) => (
+                    <span key={i} className={`h-1.5 w-6 rounded-full transition-colors ${quality >= i ? "bg-brand-500" : "bg-ink-200"}`} />
+                  ))}
+                </div>
+                <span className="text-xs text-ink-500">{qualityLabel || `${chars} characters`}</span>
+              </div>
+              <Button type="submit" loading={loading} disabled={!chars}>
+                {!loading && <SendHorizontal className="size-4" />}
+                Submit request
+              </Button>
+            </div>
+          </Card>
+          {error && <Alert className="mt-4">{error}</Alert>}
+        </form>
 
-          {message && (
-            <p className="text-green-600 font-semibold text-center mt-6">
-              {message}
+        <aside className="space-y-4">
+          <Card className="p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <Lightbulb className="size-4 text-amber-500" /> Helpful things to mention
+            </div>
+            <ul className="mt-3 space-y-2">
+              {TIPS.map((tip) => (
+                <li key={tip} className="flex gap-2 text-sm text-ink-600">
+                  <span className="mt-2 size-1 shrink-0 rounded-full bg-ink-300" />
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <div className="rounded-2xl bg-brand-50 p-5 ring-1 ring-brand-100">
+            <div className="flex items-center gap-2 text-sm font-semibold text-brand-800">
+              <Sparkles className="size-4" /> What happens next
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-brand-900/70">
+              You'll get a tracking ID by email right away. An admin reviews the AI-drafted ticket, then assigns it to the right person.
             </p>
-          )}
-
-          {error && (
-            <p className="text-red-600 font-semibold text-center mt-6">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-end mt-4 mb-4">
-            <button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="
-                bg-orange-500
-                text-white
-                px-8
-                py-3
-                rounded-lg
-                hover:bg-orange-600
-                active:scale-95
-                transition
-                disabled:opacity-50
-                disabled:cursor-not-allowed
-              "
-            >
-              {loading ? "Submitting..." : "Submit Request"}
-            </button>
           </div>
-        </div>
+        </aside>
       </div>
-    </div>
+    </UserShell>
   );
 }

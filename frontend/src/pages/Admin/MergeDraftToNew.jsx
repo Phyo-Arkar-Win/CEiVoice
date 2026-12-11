@@ -1,326 +1,188 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import AdminNavbar from "@/components/AdminNavbar";
+import { GitMerge, Mail, Sparkles, Unlink } from "lucide-react";
+import { StaffShell } from "@/components/layout/AppShell";
+import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Textarea, TicketId } from "@/components/ui";
+import { useToast } from "@/components/ui/Toast";
 import api from "../../api/axios";
 
 export default function MergeDraftToNew() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const mergedTicket = location.state?.mergedTicket || null;
   const selectedTickets = location.state?.tickets || [];
 
-
-  const [mergedUsers, setMergedUsers] = useState([]);
-  
+  const [mergedUsers, setMergedUsers] = useState(() =>
+    selectedTickets.map((t) => ({ id: t._id, email: t.email || "", description: t.title || "" }))
+  );
   const [assignees, setAssignees] = useState([]);
-  const [assignee, setAssignee] = useState("");
-  useEffect(() => {
-    console.log("Assignee Array:", assignees);
-  }, [assignees]);
-  
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [summary, setSummary] = useState("");
+  const [assignee, setAssignee] = useState(""); // assignee _id
+  const [title, setTitle] = useState(mergedTicket?.title || "");
+  const [category, setCategory] = useState(mergedTicket?.category || "");
+  const [summary, setSummary] = useState(mergedTicket?.summary || "");
   const [deadline, setDeadline] = useState("");
-  const [resolution, setResolution] = useState("");
+  const [resolution, setResolution] = useState(
+    Array.isArray(mergedTicket?.resolution_path) ? mergedTicket.resolution_path.join("\n") : mergedTicket?.resolution_path || ""
+  );
+  const [unlinking, setUnlinking] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-
-  // Load merged ticket data
+  // Fetch assignees, then preselect the AI suggestion if there is one
   useEffect(() => {
-
-  if (mergedTicket) {
-
-    setTitle(mergedTicket.title || "");
-    setCategory(mergedTicket.category || "");
-    setSummary(mergedTicket.summary || "");
-
-    setResolution(
-      Array.isArray(mergedTicket.resolution_path)
-        ? mergedTicket.resolution_path.join("\n")
-        : mergedTicket.resolution_path || ""
-    );
-
-  }
-
-}, [mergedTicket]);
-
-  // Load selected tickets
-  useEffect(() => {
-
-    const mapped = selectedTickets.map(ticket => ({
-      id: ticket._id,
-      email: ticket.email || "",
-      description: ticket.title || "",
-      assignee: ticket.assignee || ""
-    }));
-
-    setMergedUsers(mapped);
-
-  }, [selectedTickets]);
-
-  // Fetch assignees from DB
-  useEffect(() => {
-
-    const fetchAssignees = async () => {
+    (async () => {
       try {
         const res = await api.get("/admin/assignees");
-        setAssignees(res.data.data || res.data);
+        const list = res.data.data || res.data;
+        setAssignees(list);
+        const suggested = location.state?.suggestedAssignee || mergedTicket?.suggested_assignee;
+        const match = suggested && list.find((a) => a.name === (suggested.name || suggested));
+        if (match) setAssignee(match._id);
       } catch (err) {
         console.error("Error fetching assignees:", err);
       }
-    };
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    fetchAssignees();
-
-  }, []);
-
-  // When assignees load, set default from AI suggestion if present
-  useEffect(() => {
-    const suggested = location.state?.suggestedAssignee || mergedTicket?.suggested_assignee;
-    if (suggested && assignees.length) {
-      const match = assignees.find((a) => a.name === (suggested.name || suggested));
-      if (match) setAssignee(match._id);
-    }
-  }, [assignees, mergedTicket, location.state]);
-
-  // Unmerge
   const unmergeUser = async (ticketId) => {
-    console.log(mergedTicket)
-
-  try {
-    const res = await api.post("/tickets/merge/unlink", {
-      mergedTicket: mergedTicket,
-      ticketToUnlinkId: ticketId
-    });
-    
-    const updatedMergedTicket = res.data.mergedTicket;
-
-    // rebuild merged users list from backend result
-    const updatedUsers = selectedTickets
-      .filter(ticket =>
-        updatedMergedTicket.mergedTickets.includes(ticket._id)
-      )
-      .map(ticket => ({
-        id: ticket._id,
-        email: ticket.email || "",
-        description: ticket.title || ""
-      }));
-
-    setMergedUsers(prev => prev.filter(user => user.id !== ticketId));
-
-  } catch (error) {
-
-    console.error("Unmerge error:", error);
-
-  }
-
-};
-
-  // Submit merged ticket
-  const handleSubmit = async () => {
-    
-    const mergedTicketData = {
-      title,
-      category,
-      deadline,
-      assignees: [assignee],
-      summary,
-      resolutionPath: resolution.split("\n"),
-      mergedTickets: mergedUsers.map(u => ({ _id: u.id }))
-    };
-
-    const payload = {
-      mergedTicket: mergedTicketData
-    }
-
-    console.log(mergedTicketData);
-    console.log("Selected assignee:", assignee);
-    console.log("All assignees:", assignees);
-    console.log(
-      "Matched user:",
-      assignees.find((a) => a.name === assignee)
-    );
-
+    setUnlinking(ticketId);
     try {
-
-      const res = await api.post("/tickets/merge", payload);
-      console.log("merge result:", res.data)
-
-      alert("Merged ticket submitted!");
-
-      navigate("/tickets")
-
+      await api.post("/tickets/merge/unlink", { mergedTicket, ticketToUnlinkId: ticketId });
+      setMergedUsers((prev) => prev.filter((u) => u.id !== ticketId));
     } catch (error) {
-
-      console.error("Submit error:", error);
-       console.log("Response:", error.response);
-    console.log("Data:", error.response?.data);
-    console.log("Message:", error.response?.data?.message);
-
+      console.error("Unmerge error:", error);
+      toast.error("Couldn't unlink request", error.response?.data?.message);
+    } finally {
+      setUnlinking(null);
     }
-
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await api.post("/tickets/merge", {
+        mergedTicket: {
+          title,
+          category,
+          deadline,
+          assignees: assignee ? [assignee] : [],
+          summary,
+          resolutionPath: resolution.split("\n").filter((s) => s.trim()),
+          mergedTickets: mergedUsers.map((u) => ({ _id: u.id })),
+        },
+      });
+      toast.success("Merged ticket created", `${mergedUsers.length} requests combined into “${title}”.`);
+      navigate("/tickets");
+    } catch (error) {
+      console.error("Submit error:", error);
+      toast.error("Couldn't create merged ticket", error.response?.data?.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!mergedTicket && selectedTickets.length === 0) {
+    return (
+      <StaffShell role="admin">
+        <Card>
+          <EmptyState
+            icon={GitMerge}
+            title="Nothing to merge"
+            description="Select two or more drafts in the Draft inbox to start a merge."
+            action={<Button onClick={() => navigate("/drafts")}>Go to drafts</Button>}
+          />
+        </Card>
+      </StaffShell>
+    );
+  }
+
   return (
-    <div className="h-screen flex bg-gray-200 overflow-hidden">
+    <StaffShell role="admin">
+      <PageHeader
+        eyebrow="Draft inbox · Merge"
+        title="Merge into one ticket"
+        description="The assistant has combined the selected requests. Polish the result, then create the ticket."
+      />
 
-      <AdminNavbar />
-
-      <div className="flex-1 p-4 md:p-10 min-w-0 overflow-y-auto">
-
-        <h1 className="text-xl md:text-2xl font-semibold mb-4 md:mb-6">
-          Merge Drafts to New Ticket
-        </h1>
-
-        {/* FORM */}
-
-        <div className="bg-gray-100 rounded-xl shadow p-4 md:p-6 mb-6 md:mb-8">
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
-
-            <div>
-              <label className="font-semibold block mb-2">Title</label>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="w-full h-10 border border-orange-400 rounded-full px-4"
-              />
-            </div>
-
-            <div>
-              <label className="font-semibold block mb-2">Category</label>
-              <input
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-10 border border-orange-400 rounded-full px-4"
-              />
-            </div>
-
-            <div>
-              <label className="font-semibold block mb-2">Summary</label>
-              <textarea
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                className="w-full h-32 border border-orange-400 rounded-xl px-4 py-2"
-              />
-            </div>
-
-            <div>
-              <label className="font-semibold block mb-2">Resolution Path</label>
-              <textarea
-                value={resolution}
-                onChange={(e) => setResolution(e.target.value)}
-                className="w-full h-32 border border-orange-400 rounded-xl px-4 py-2"
-              />
-            </div>
-
-            <div>
-              <label className="font-semibold block mb-2">Deadline</label>
-              <input
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="w-full h-10 border border-orange-400 rounded-full px-4"
-              />
-            </div>
-
-            <div>
-              <label className="font-semibold block mb-2">Assignee</label>
-
-              <select
-                value={assignees.find(a => a._id === assignee)?.name || ""}
-                onChange={(e) => {
-                  setAssignee(e.target.value);
-                }}
-                className="w-full h-10 border border-orange-400 rounded-full px-4"
-              >
-
-                <option value="">Select Assignee</option>
-
-                {assignees.map(person => (
-                  <option key={person._id} value={person.name}>
-                    {person.name}
+      <form onSubmit={handleSubmit} className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        <Card>
+          <CardHeader
+            title="Merged ticket"
+            action={
+              <span className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-200">
+                <Sparkles className="size-3" /> AI drafted
+              </span>
+            }
+          />
+          <div className="grid gap-4 px-5 pb-6 sm:px-6 md:grid-cols-2">
+            <Field label="Title" className="md:col-span-2">
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
+            </Field>
+            <Field label="Summary" className="md:col-span-2">
+              <Textarea value={summary} onChange={(e) => setSummary(e.target.value)} />
+            </Field>
+            <Field label="Resolution path" hint="one step per line" className="md:col-span-2">
+              <Textarea value={resolution} onChange={(e) => setResolution(e.target.value)} className="min-h-32 font-mono text-sm" />
+            </Field>
+            <Field label="Category">
+              <Input value={category} onChange={(e) => setCategory(e.target.value)} />
+            </Field>
+            <Field label="Deadline">
+              <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            </Field>
+            <Field label="Assignee" className="md:col-span-2">
+              <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">Select assignee</option>
+                {assignees.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name}
                   </option>
                 ))}
-
-              </select>
-
-            </div>
-
+              </Select>
+            </Field>
           </div>
+        </Card>
 
-        </div>
-
-        {/* MERGED USERS TABLE */}
-
-        <div className="bg-gray-100 rounded-xl shadow p-4 md:p-6 mb-8 border border-gray-200">
-
-          <h2 className="text-lg font-semibold mb-4">
-            Merged Users
-          </h2>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px]">
-
-              <thead>
-                <tr>
-                  <th className="text-left py-2 font-semibold pr-4 whitespace-nowrap">Request ID</th>
-                  <th className="text-left font-semibold pr-4 whitespace-nowrap">User Email</th>
-                  <th className="text-left font-semibold">Title</th>
-                  <th></th>
-                </tr>
-              </thead>
-
-              <tbody>
-
-                {mergedUsers.map((user, index) => (
-
-                  <tr key={index} className="border-t border-gray-300">
-
-                    <td className="py-3 text-sm pr-4 whitespace-nowrap">{user.id}</td>
-                    <td className="text-sm pr-4 whitespace-nowrap">{user.email || "-"}</td>
-                    <td className="text-sm max-w-[200px] sm:max-w-xs truncate pr-4">{user.description || "-"}</td>
-
-                    <td className="text-right pr-2">
-                      <button
-                        onClick={() => unmergeUser(user.id)}
-                        className="bg-gray-300 px-3 py-1.5 md:px-4 md:py-1 rounded text-sm md:text-base hover:bg-gray-400 transition-colors cursor-pointer"
-                      >
-                        Unmerge
-                      </button>
-                    </td>
-
-                  </tr>
-
-                ))}
-
-              </tbody>
-
-            </table>
-          </div>
-
-          <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-6">
-
-            <button
-              onClick={() => navigate('/drafts')}
-              className="bg-gray-300 px-6 py-3 sm:py-2 rounded font-medium hover:bg-gray-400 transition-colors w-full sm:w-auto text-center"
-            >
+        <div className="space-y-4 lg:sticky lg:top-6">
+          <Card className="overflow-hidden">
+            <CardHeader title="Combined requests" description={`${mergedUsers.length} requester${mergedUsers.length === 1 ? "" : "s"} will follow this ticket`} />
+            <ul className="divide-y divide-ink-100 border-t border-ink-100">
+              {mergedUsers.map((u) => (
+                <li key={u.id} className="flex items-center gap-3 px-5 py-3">
+                  <Avatar name={u.email} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{u.description || "—"}</p>
+                    <p className="flex items-center gap-1.5 truncate text-xs text-ink-500">
+                      <Mail className="size-3" /> {u.email || "—"} · <TicketId id={u.id} copyable={false} />
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => unmergeUser(u.id)}
+                    loading={unlinking === u.id}
+                    disabled={mergedUsers.length <= 1}
+                    aria-label="Remove from merge"
+                    title="Remove from merge"
+                  >
+                    {unlinking !== u.id && <Unlink className="size-4" />}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <div className="flex gap-2">
+            <Button type="button" variant="secondary" className="flex-1" onClick={() => navigate("/drafts")}>
               Cancel
-            </button>
-
-            <button
-              onClick={handleSubmit}
-              className="bg-orange-600 text-white px-6 py-3 sm:py-2 rounded font-medium hover:bg-orange-700 transition-colors w-full sm:w-auto text-center cursor-pointer"
-            >
-              Submit Ticket
-            </button>
-
+            </Button>
+            <Button type="submit" className="flex-[2]" icon={GitMerge} loading={submitting}>
+              Create ticket
+            </Button>
           </div>
-
         </div>
-
-      </div>
-
-    </div>
+      </form>
+    </StaffShell>
   );
 }

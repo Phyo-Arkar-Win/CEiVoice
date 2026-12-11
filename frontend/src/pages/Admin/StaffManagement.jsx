@@ -1,70 +1,55 @@
-import React, { useEffect, useState } from "react";
-import AdminNavbar from "../../components/AdminNavbar";
+import { useEffect, useMemo, useState } from "react";
+import { Pencil, Plus, Search, UserPlus, Users, X } from "lucide-react";
+import { StaffShell } from "@/components/layout/AppShell";
+import { Avatar, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Tag, cx } from "@/components/ui";
+import { useToast } from "@/components/ui/Toast";
 import api from "../../api/axios";
-import { LuPencil } from "react-icons/lu";
-import { IoClose, IoChevronDown } from "react-icons/io5";
 
 export default function StaffManagement() {
-
+  const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-
   const [assignees, setAssignees] = useState([]);
   const [options, setOptions] = useState([]);
-
   const [selected, setSelected] = useState([]);
   const [showInput, setShowInput] = useState(false);
   const [newScope, setNewScope] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [originalEmail, setOriginalEmail] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState("");
 
-  // =========================
-  // Fetch Assignees
-  // =========================
   const fetchAssignees = async () => {
     try {
       const res = await api.get("/admin/assignees");
-      setAssignees(res.data.data);
+      setAssignees(res.data.data || []);
     } catch (err) {
       console.error(err);
     }
   };
 
-  // =========================
-  // Fetch Scopes
-  // =========================
   const fetchScopes = async () => {
     try {
       const res = await api.get("/scopes");
-
-      const scopeNames = res.data.map((s) => s.name);
-      setOptions(scopeNames);
-
+      setOptions(res.data.map((s) => s.name));
     } catch (err) {
       console.error(err);
     }
   };
 
-  // =========================
-  // Select Scope
-  // =========================
+  useEffect(() => {
+    fetchAssignees();
+    fetchScopes();
+  }, []);
+
   const handleSelect = (e) => {
-
     const value = e.target.value;
-
-    if (value === "NEW_SCOPE") {
-      setShowInput(true);
-      return;
-    }
-
-    if (!selected.includes(value)) {
-      setSelected([...selected, value]);
-    }
+    e.target.value = "";
+    if (value === "NEW_SCOPE") return setShowInput(true);
+    if (value && !selected.includes(value)) setSelected([...selected, value]);
   };
 
-  const removeSelected = (value) => {
-    setSelected((prev) => prev.filter((v) => v !== value));
-  };
+  const removeSelected = (value) => setSelected((prev) => prev.filter((v) => v !== value));
 
   const handleEditAssignee = (user) => {
     setName(user.name || "");
@@ -72,6 +57,7 @@ export default function StaffManagement() {
     setSelected(Array.isArray(user.scopes) ? user.scopes : []);
     setOriginalEmail(user.email || "");
     setIsEditing(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const cancelEdit = () => {
@@ -82,274 +68,159 @@ export default function StaffManagement() {
     setIsEditing(false);
   };
 
-  // =========================
-  // Add Scope
-  // =========================
   const addScope = async () => {
-
     if (!newScope.trim()) return;
-
     try {
-
-      const res = await api.post("/scopes", {
-        name: newScope
-      });
-
+      const res = await api.post("/scopes", { name: newScope.trim() });
       setOptions([...options, res.data.data.name]);
       setSelected([...selected, res.data.data.name]);
-
       setNewScope("");
       setShowInput(false);
-
+      toast.success("Scope created", res.data.data.name);
     } catch (err) {
       console.error(err);
+      toast.error("Couldn't create scope", err.response?.data?.message);
     }
   };
 
-  // =========================
-  // Assign User
-  // =========================
-  const assignUser = async () => {
-
+  const assignUser = async (e) => {
+    e.preventDefault();
+    setSaving(true);
     try {
-      await api.post("/admin/assignees", {
-        name,
-        email,
-        scopes: selected,
-        originalEmail: originalEmail || email,
-      });
-
+      await api.post("/admin/assignees", { name, email, scopes: selected, originalEmail: originalEmail || email });
+      toast.success(isEditing ? "Assignee updated" : "Assignee added", name);
       fetchAssignees();
-
       cancelEdit();
     } catch (err) {
       console.error(err);
+      toast.error("Couldn't save assignee", err.response?.data?.message || "Please check the details and try again.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  // =========================
-  // Load Data
-  // =========================
-  useEffect(() => {
-    fetchAssignees();
-    fetchScopes();
-  }, []);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return assignees;
+    return assignees.filter((u) => [u.name, u.email, ...(u.scopes || [])].some((v) => String(v || "").toLowerCase().includes(q)));
+  }, [assignees, query]);
+
+  const available = options.filter((o) => !selected.includes(o));
 
   return (
-    <div className="h-screen flex bg-gray-100 overflow-hidden">
+    <StaffShell role="admin">
+      <PageHeader eyebrow="Admin console" title="Staff" description="Who handles tickets, and which scopes they cover. AI routing uses these scopes." />
 
-      <AdminNavbar />
-
-      <div className="flex-1 p-4 md:p-6 min-w-0 overflow-y-auto">
-
-        <h1 className="text-xl md:text-3xl font-bold mb-4 md:mb-6">
-          Staff Management
-        </h1>
-
-        {/* ================= Add Assignee ================= */}
-
-        <div className="bg-white rounded-xl shadow p-4 md:p-6 mb-6">
-
-          <h2 className="font-semibold text-lg md:text-2xl mb-4 md:mb-6">
-            {isEditing ? "Edit Assignee" : "Add new Assignee"}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-            {/* Name */}
-
-            <div>
-              <label className="text-sm text-gray-600">
-                Full Name
-              </label>
-
-              <input
-                type="text"
-                value={name}
-                onChange={(e)=>setName(e.target.value)}
-                className="w-full mt-1 px-3 py-2 bg-gray-200 rounded"
-              />
-            </div>
-
-            {/* Email */}
-
-            <div>
-              <label className="text-sm text-gray-600">
-                Email
-              </label>
-
-              <input
-                type="email"
-                value={email}
-                onChange={(e)=>setEmail(e.target.value)}
-                className="w-full mt-1 px-3 py-2 bg-gray-200 rounded"
-              />
-            </div>
-
-            {/* Scope */}
-
-            <div className="space-y-3">
-
-              <label className="text-sm text-gray-600">
-                Scope
-              </label>
-
-              <div className="relative">
-                <select
-                  onChange={handleSelect}
-                  className="w-full pr-8 px-3 py-2 rounded bg-gray-200 appearance-none"
-                >
-
-                  <option>Select Scope</option>
-
-                {options.map((opt, index)=>(
-                  <option key={index} value={opt}>
+      <div className="grid items-start gap-6 lg:grid-cols-[380px_1fr]">
+        {/* Form */}
+        <Card className={cx("lg:sticky lg:top-6", isEditing && "ring-2 ring-brand-400")}>
+          <CardHeader
+            title={isEditing ? "Edit assignee" : "Add assignee"}
+            description={isEditing ? `Editing ${originalEmail}` : "Promote an existing user or invite by email."}
+            action={
+              isEditing && (
+                <Button variant="ghost" size="icon" onClick={cancelEdit} aria-label="Cancel editing">
+                  <X className="size-4" />
+                </Button>
+              )
+            }
+          />
+          <form onSubmit={assignUser} className="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
+            <Field label="Full name" htmlFor="sname">
+              <Input id="sname" value={name} onChange={(e) => setName(e.target.value)} required />
+            </Field>
+            <Field label="Email" htmlFor="semail">
+              <Input id="semail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </Field>
+            <Field label="Scopes" hint={`${selected.length} selected`}>
+              <Select onChange={handleSelect} defaultValue="">
+                <option value="" disabled>
+                  Add a scope…
+                </option>
+                {available.map((opt) => (
+                  <option key={opt} value={opt}>
                     {opt}
                   </option>
                 ))}
-
-                <option value="NEW_SCOPE">
-                  + New Scope
-                </option>
-
-              </select>
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                  <IoChevronDown className="text-base" />
-                </span>
-              </div>
-              {/* Selected Tags */}
-
-              <div className="flex flex-wrap gap-2">
-
-                {selected.map((item, index) => (
-                  <span
-                    key={index}
-                    className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-sm flex items-center gap-2"
-                  >
-                    <span>{item}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeSelected(item)}
-                      className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-200 text-orange-700 hover:bg-orange-300"
-                      aria-label={`Remove ${item}`}
-                    >
-                      <IoClose className="text-xs" />
-                    </button>
-                  </span>
-                ))}
-
-              </div>
-
-              {/* New Scope Input */}
-
-              {showInput && (
-
-                <div className="flex flex-col sm:flex-row gap-2 mt-2">
-
-                  <input
-                    type="text"
-                    value={newScope}
-                    onChange={(e)=>setNewScope(e.target.value)}
-                    placeholder="Enter new scope"
-                    className="border px-3 py-2 rounded w-full border-gray-300"
-                  />
-
-                  <button
-                    onClick={addScope}
-                    className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600 transition-colors whitespace-nowrap"
-                  >
-                    Add
-                  </button>
-
+                <option value="NEW_SCOPE">+ Create new scope</option>
+              </Select>
+              {selected.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {selected.map((item) => (
+                    <Tag key={item} onRemove={() => removeSelected(item)} className="bg-brand-50 py-1 text-brand-800 ring-1 ring-brand-200">
+                      {item}
+                    </Tag>
+                  ))}
                 </div>
-
               )}
-
+              {showInput && (
+                <div className="mt-3 flex gap-2">
+                  <Input
+                    autoFocus
+                    value={newScope}
+                    onChange={(e) => setNewScope(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addScope())}
+                    placeholder="e.g. Network"
+                    className="h-10 text-sm"
+                  />
+                  <Button type="button" variant="dark" onClick={addScope} icon={Plus}>
+                    Add
+                  </Button>
+                </div>
+              )}
+            </Field>
+            <div className="flex gap-2 pt-2">
+              <Button type="submit" className="flex-1" icon={isEditing ? Pencil : UserPlus} loading={saving}>
+                {isEditing ? "Update assignee" : "Add assignee"}
+              </Button>
+              {isEditing && (
+                <Button type="button" variant="secondary" onClick={cancelEdit}>
+                  Cancel
+                </Button>
+              )}
             </div>
+          </form>
+        </Card>
 
+        {/* List */}
+        <Card className="overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-ink-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <h2 className="text-[17px] font-semibold">Team</h2>
+              <p className="text-sm text-ink-500">
+                {assignees.length} assignee{assignees.length === 1 ? "" : "s"}
+              </p>
+            </div>
+            <div className="sm:w-60">
+              <Input icon={Search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search staff or scope…" className="h-10 text-sm" />
+            </div>
           </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 mt-6">
-            <button
-              onClick={assignUser}
-              className="bg-orange-500 text-white px-5 py-2 rounded hover:bg-orange-600 transition-colors w-full sm:w-auto"
-            >
-              {isEditing ? "Update Assignee" : "Assign"}
-            </button>
-            {isEditing && (
-              <button
-                type="button"
-                onClick={cancelEdit}
-                className="bg-gray-200 text-gray-700 px-5 py-2 rounded hover:bg-gray-300 transition-colors w-full sm:w-auto"
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-
-        </div>
-
-        {/* ================= Existing Assignees ================= */}
-
-        <div className="bg-white rounded-xl shadow p-4 md:p-6">
-
-          <h2 className="font-semibold text-lg md:text-xl mb-4 md:mb-6">
-            Existing Assignees
-          </h2>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[500px]">
-
-              <thead className="text-gray-600 border-b border-gray-200">
-                <tr className="text-left">
-                  <th className="pb-3 pr-4 font-semibold whitespace-nowrap">Name</th>
-                  <th className="pb-3 pr-4 font-semibold whitespace-nowrap">Email</th>
-                  <th className="pb-3 pr-4 font-semibold whitespace-nowrap">Scope</th>
-                  <th className="pb-3 font-semibold text-center w-16 whitespace-nowrap">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-
-                {assignees.map((user) => (
-
-                  <tr key={user._id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors">
-
-                    <td className="py-3 pr-4 whitespace-nowrap text-base">
-                      {user.name}
-                    </td>
-
-                    <td className="py-3 pr-4 text-gray-600">
-                      {user.email || "-"}
-                    </td>
-
-                    <td className="py-3 pr-4 text-gray-600">
-                      {Array.isArray(user.scopes)
-                        ? user.scopes.join(", ")
-                        : "-"}
-                    </td>
-
-                    <td className="py-3 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleEditAssignee(user)}
-                        className="inline-flex items-center justify-center p-2 rounded hover:bg-gray-100"
-                        aria-label={`Edit ${user.name}`}
-                      >
-                        <LuPencil className="text-lg text-gray-500 hover:text-orange-500 transition-colors" />
-                      </button>
-                    </td>
-
-                  </tr>
-
-                ))}
-
-              </tbody>
-
-            </table>
-          </div>
-
-        </div>
-
-    </div>
-    </div>
+          {filtered.length === 0 ? (
+            <EmptyState icon={Users} title={assignees.length ? "No matches" : "No assignees yet"} description={assignees.length ? "Try another search." : "Add your first assignee with the form."} />
+          ) : (
+            <ul className="divide-y divide-ink-100">
+              {filtered.map((user) => {
+                const editing = isEditing && originalEmail === user.email;
+                return (
+                  <li key={user._id} className={cx("group flex items-center gap-4 px-5 py-4 transition-colors sm:px-6", editing ? "bg-brand-50/60" : "hover:bg-ink-50/60")}>
+                    <Avatar name={user.name || user.email} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium text-ink-900">{user.name}</p>
+                      <p className="truncate text-sm text-ink-500">{user.email || "—"}</p>
+                    </div>
+                    <div className="hidden max-w-[45%] flex-wrap justify-end gap-1.5 sm:flex">
+                      {(user.scopes || []).length ? user.scopes.map((s) => <Tag key={s}>{s}</Tag>) : <span className="text-xs text-ink-400">No scopes</span>}
+                    </div>
+                    <Button variant="ghost" size="icon" onClick={() => handleEditAssignee(user)} aria-label={`Edit ${user.name}`}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </StaffShell>
   );
 }

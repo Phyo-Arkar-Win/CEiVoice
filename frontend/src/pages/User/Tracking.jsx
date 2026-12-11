@@ -1,131 +1,67 @@
 import { useState } from "react";
-import api from  "@/api/axios";
-import noSearchImg from "@/assets/no_search.png";
-import error_img from "@/assets/error_img.png";
-import UserNavbar from "@/components/UserNavbar";
+import { Hash, Search, SearchX } from "lucide-react";
+import api from "@/api/axios";
+import { UserShell } from "@/components/layout/AppShell";
+import { Button, Card, EmptyState, PageHeader, Input } from "@/components/ui";
+import TrackResult from "@/components/TrackResult";
 import { useAuth } from "../../context/AuthContext";
-
 
 export default function TrackTicket() {
   const { user } = useAuth();
   const [trackingId, setTrackingId] = useState("");
   const [status, setStatus] = useState("idle");
   const [ticket, setTicket] = useState(null);
-  const [error, setError] = useState("")
+  const [error, setError] = useState("");
   const email = user?.email || "";
 
   const onSearch = async (e) => {
     e.preventDefault();
     setError("");
-    setTicket(null);    
+    setTicket(null);
 
     if (!trackingId.trim()) {
       setStatus("error");
-      setError("Please enter both Tracking ID and Email.");
+      setError("Please enter a tracking ID.");
       return;
     }
 
     try {
       setStatus("loading");
-
-      const res = await api.post(`/tickets/${trackingId}/tracking`, {
-        email,
-      });
-
+      const res = await api.post(`/tickets/${trackingId.trim()}/tracking`, { email });
       setTicket(res.data);
       setStatus("success");
     } catch (err) {
       setStatus("error");
-      setError(
-        err?.response?.data?.message ||
-          "Ticket not found. Please check your Tracking ID and Email."
-      );
+      setError(err?.response?.data?.message || "Ticket not found. Please check your Tracking ID.");
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-200">
+    <UserShell>
+      <PageHeader eyebrow="Track" title="Look up a ticket" description={`Paste a tracking ID to check its progress. We'll match it against ${email || "your account"}.`} />
 
-      <UserNavbar title="Log in"></UserNavbar>
-
-      <div className="max-w-5xl mx-auto mt-10 bg-white rounded-2xl shadow-lg p-8">
-
-        <h2 className="text-center text-2xl font-semibold mb-6">
-          Track your ticket
-        </h2>
-
-        <form
-          onSubmit={onSearch}
-          className="flex flex-col md:flex-row gap-4 items-end justify-center"
-        >
-          <div className="flex flex-col w-full md:w-1/3">
-            <label className="font-medium mb-1">Tracking ID</label>
-            <input
-              className="border rounded-xl px-4 py-2 focus:outline-none border-orange-500"
-              value={trackingId}
-              onChange={(e) => setTrackingId(e.target.value)}
-            />
+      <Card className="p-2">
+        <form onSubmit={onSearch} className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex-1">
+            <Input icon={Hash} value={trackingId} onChange={(e) => setTrackingId(e.target.value)} placeholder="Tracking ID" className="font-mono text-sm ring-0 hover:ring-0" autoFocus />
           </div>
-
-          <div className="flex flex-col w-full md:w-1/3">
-            <label className="font-medium mb-1">Email</label>
-            <input
-              type="email"
-              className="border rounded-xl px-4 py-2 focus:outline-none border-orange-500"
-              value={email}
-              readOnly
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-xl cursor-pointer"
-          >
-            {status === "loading" ? "Searching..." : "Search"}
-          </button>
+          <Button type="submit" size="lg" icon={Search} loading={status === "loading"} className="h-11">
+            Track
+          </Button>
         </form>
+      </Card>
 
-        <div className="mt-10 border rounded-2xl p-8 min-h-250px flex items-center justify-center">
-
-          {status === "idle" && (
-            <div className="flex flex-col md:flex-row items-center gap-8">
-              <p className="text-gray-600 max-w-md">
-                Enter your ticket’s tracking ID number above and click
-                <strong> “Search” </strong>
-                to find the status of your request.
-              </p>
-
-              <img
-                src={noSearchImg}
-                alt="No Search"
-                className="w-48 object-contain"
-              />
-            </div>
-          )}
-
-          {status === "error" && (
-              <div className="flex items-center gap-3 text-red-500 font-medium">
-                <img
-                    src={error_img}
-                    alt="Error"
-                    className="w-6 h-6 object-contain"      
-                    />
-                <span>{error}</span>
-            </div>
-          )}
-
-          {status === "success" && ticket && (
-            <div className="text-center space-y-3">
-              <p><strong>Title:</strong> {ticket.title}</p>
-              <p><strong>Status:</strong> {ticket.status}</p>
-              <p><strong>Category:</strong> {ticket.category}</p>
-              <p><strong>Issue:</strong> {ticket.issue}</p>
-              <p><strong>Last Updated:</strong> {ticket.updatedAt}</p>
-            </div>
-          )}
-
-        </div>
+      <div className="mt-6">
+        {status === "success" && ticket && <TrackResult ticket={ticket} id={trackingId} />}
+        {status === "error" && (
+          <Card>
+            <EmptyState icon={SearchX} title="No ticket found" description={error} />
+          </Card>
+        )}
+        {status === "idle" && (
+          <p className="text-center text-sm text-ink-400">Tip: you can also open any ticket directly from My tickets.</p>
+        )}
       </div>
-    </div>
+    </UserShell>
   );
 }

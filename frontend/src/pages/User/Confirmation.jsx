@@ -1,110 +1,64 @@
-import React from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import UserNavbar from "@/components/userNavbar";
-import { CheckCircle } from "lucide-react";
+import { Check, Copy, Mail, ArrowRight, LayoutDashboard } from "lucide-react";
+import { UserShell } from "@/components/layout/AppShell";
+import { Button, Card } from "@/components/ui";
 import { useAuth } from "../../context/AuthContext";
 
 export default function SuccessPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const email = user?.email || "";
-  
   const location = useLocation();
   const trackingId = location.state?.trackingId;
+  const [copied, setCopied] = useState(false);
 
+  const copy = () => {
+    navigator.clipboard?.writeText(String(trackingId || ""));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-300 flex flex-col">
-      <UserNavbar />
-
-      {/* Content Wrapper */}
-      <div className="flex justify-center px-4 pt-12 pb-16 mt-4">
-        <div
-          className="
-            w-[90%]
-            md:w-[80%]
-            mx-auto
-            bg-[rgb(241,236,236)]
-            rounded-2xl
-            shadow-xl
-            p-6
-            sm:p-8
-            md:p-10
-            flex
-            flex-col
-            items-center
-            text-center
-          "
-        >
-          {/* Success Header */}
-          <CheckCircle className="text-green-500 w-16 h-16 mb-4" />
-
-          <h2 className="text-2xl sm:text-3xl font-bold mb-4">
-            Request Submitted Successfully!
-          </h2>
-
-          <p className="text-gray-700 mb-6">
-            Thank you for contacting CEiVoice. Your request has been received.
-          </p>
-
-          <hr className="w-full my-6 border-gray-400" />
-
-          {/* Tracking Info */}
-          <div className="w-full text-left">
-            <h3 className="text-lg sm:text-xl font-semibold mb-4">
-              Tracking ID: {trackingId}
-            </h3>
-
-            <p className="text-gray-700 mb-2">
-              We have sent a confirmation email to{" "}
-              <span className="font-semibold underline break-all">
-                {email}
-              </span>
-            </p>
-
-            <p className="text-gray-700">
-              You can use your tracking ID to check the status of your request anytime.
-            </p>
+    <UserShell>
+      <Card className="relative mx-auto max-w-xl overflow-hidden px-6 py-12 text-center sm:px-12">
+        <div className="absolute inset-x-0 -top-24 mx-auto size-64 rounded-full bg-emerald-300/30 blur-3xl" />
+        <div className="relative">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_10px_30px_-10px_rgb(16_185_129/0.8)] ring-8 ring-emerald-100">
+            <Check className="size-8" strokeWidth={3} />
           </div>
+          <h1 className="mt-6 text-3xl font-bold">Request received</h1>
+          <p className="mt-2 text-ink-500">Thanks for reaching out. Our team will review it shortly.</p>
 
-          <hr className="w-full my-6 border-gray-400" />
+          {trackingId && (
+            <div className="mt-8 rounded-2xl bg-ink-50 p-4 text-left ring-1 ring-ink-200">
+              <p className="text-xs font-medium tracking-wide text-ink-400 uppercase">Tracking ID</p>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <code className="truncate font-mono text-[15px] text-ink-900">{trackingId}</code>
+                <Button variant="secondary" size="sm" onClick={copy}>
+                  {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              </div>
+            </div>
+          )}
 
-          {/* Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 mt-4">
-            <button
-              onClick={() => navigate("/track")}
-              className="
-                bg-orange-500
-                text-white
-                px-8
-                py-3
-                rounded-lg
-                hover:bg-orange-600
-                active:scale-95
-                transition
-              "
-            >
-              Track Ticket
-            </button>
+          {email && (
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-ink-500">
+              <Mail className="size-4" /> Confirmation sent to <span className="font-medium text-ink-800">{email}</span>
+            </p>
+          )}
 
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="
-                bg-gray-400
-                text-black
-                px-8
-                py-3
-                rounded-lg
-                hover:bg-gray-500
-                active:scale-95
-                transition
-              "
-            >
-              Go to Dashboard
-            </button>
+          <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button size="lg" onClick={() => navigate(trackingId ? `/user_ticket_detail/${trackingId}` : "/track")}>
+              View ticket <ArrowRight className="size-4" />
+            </Button>
+            <Button size="lg" variant="secondary" icon={LayoutDashboard} onClick={() => navigate("/dashboard")}>
+              My tickets
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </Card>
+    </UserShell>
   );
 }

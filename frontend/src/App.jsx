@@ -6,6 +6,7 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import TrackTicket from './pages/TrackingTicketNL';
+import Unauthorized, { NotFound } from './pages/Unauthorized';
 
 // User
 import Dashboard from "./pages/User/Dashboard";
@@ -36,6 +37,7 @@ const App = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/trackticket" element={<TrackTicket />} />
+        <Route path="/unauthorized" element={<Unauthorized />} />
 
         {/* User Routes */}
         <Route path="/dashboard" element={
@@ -112,6 +114,7 @@ const App = () => {
             <Assignee_Ticket_Details />
           </ProtectedRoute>
         } />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   )

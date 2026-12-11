@@ -1,9 +1,112 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", ui-sans-serif, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Brand — CEi orange */
+  --color-brand-50: #fff4ec;
+  --color-brand-100: #ffe5d2;
+  --color-brand-200: #ffc8a3;
+  --color-brand-300: #ffa36b;
+  --color-brand-400: #f9772f;
+  --color-brand-500: #e35205;
+  --color-brand-600: #c34504;
+  --color-brand-700: #9c3708;
+  --color-brand-800: #7d2f0d;
+  --color-brand-900: #66290e;
+
+  /* Kept for backwards compatibility with old class names */
   --color-primary-500: #e35205;
   --color-primary-600: #c34504;
 
-  --color-background: #ebedf0;
+  /* Warm neutrals */
+  --color-ink-50: #f7f5f2;
+  --color-ink-100: #efebe6;
+  --color-ink-200: #e2ddd5;
+  --color-ink-300: #cbc4b9;
+  --color-ink-400: #a39b8f;
+  --color-ink-500: #7a7268;
+  --color-ink-600: #5c554d;
+  --color-ink-700: #423c36;
+  --color-ink-800: #2a2621;
+  --color-ink-900: #1c1915;
+  --color-ink-950: #12100d;
+
+  --color-background: #f7f5f2;
   --color-surface: #ffffff;
+
+  --shadow-card: 0 1px 0 rgb(28 25 21 / 0.04), 0 1px 3px rgb(28 25 21 / 0.06);
+  --shadow-lift: 0 1px 0 rgb(28 25 21 / 0.04), 0 12px 32px -12px rgb(28 25 21 / 0.18);
+  --shadow-glow: 0 10px 30px -10px rgb(227 82 5 / 0.55);
+
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-toast-in: toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-ink-50 font-sans text-ink-900;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
+  ::selection {
+    @apply bg-brand-200 text-ink-900;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Subtle dotted texture used on the public pages */
+  .bg-grain {
+    background-image: radial-gradient(rgb(28 25 21 / 0.07) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-ink-100) 0%, var(--color-ink-200) 50%, var(--color-ink-100) 100%);
+    background-size: 800px 100%;
+    @apply animate-shimmer rounded-md;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-300) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
