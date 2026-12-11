@@ -4,8 +4,8 @@ import { Lock, Save } from "lucide-react";
 import api from "@/api/axios";
 import { StaffShell } from "@/components/layout/AppShell";
 import CommentThread from "@/components/CommentThread";
-import { DetailGrid, IssueCard, TicketFacts, TicketHeader, useCommentPoster, useTicketDetails } from "@/components/TicketDetail";
-import { Alert, Button, Card, Label, Select, STATUS_STYLES, cx } from "@/components/ui";
+import { DetailGrid, IssueCard, RailSection, TicketFacts, TicketHeader, useCommentPoster, useTicketDetails } from "@/components/TicketDetail";
+import { Alert, Button, Label, Select, StatusDot, cx } from "@/components/ui";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "../../context/AuthContext";
 
@@ -92,29 +92,29 @@ export default function Assignee_Ticket_Details() {
   };
 
   const actions = (
-    <Card className="p-5">
-      <h2 className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Update ticket</h2>
-
-      <Label className="mt-4">Status</Label>
+    <RailSection title="Update ticket">
+      <Label>Status</Label>
       {locked ? (
-        <div className="flex items-center gap-2 rounded-xl bg-ink-50 px-3 py-2.5 text-sm text-ink-600 ring-1 ring-ink-200">
-          <Lock className="size-4 text-ink-400" /> Closed as <b className="font-semibold">{savedStatus}</b>
+        <div className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-[13px] text-ink-600 ring-1 ring-ink-200">
+          <Lock className="size-3.5 text-ink-400" /> Closed as <b className="font-semibold">{savedStatus}</b>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Status">
           {allowed.map((s) => {
             const active = status === s;
             return (
               <button
                 key={s}
                 type="button"
+                role="radio"
+                aria-checked={active}
                 onClick={() => setStatus(s)}
                 className={cx(
-                  "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ring-1 transition",
-                  active ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-ink-700 ring-ink-200 hover:ring-ink-300"
+                  "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium ring-1 transition",
+                  active ? "bg-surface text-ink-900 ring-2 ring-brand-500" : "bg-surface text-ink-600 ring-ink-200 hover:ring-ink-300"
                 )}
               >
-                <span className={cx("size-2 rounded-full", STATUS_STYLES[s]?.dot)} />
+                <StatusDot status={s} />
                 {s}
               </button>
             );
@@ -122,7 +122,7 @@ export default function Assignee_Ticket_Details() {
         </div>
       )}
 
-      <Label className="mt-5" htmlFor="reassign">
+      <Label className="mt-4" htmlFor="reassign">
         Assignee
       </Label>
       <Select id="reassign" value={selectedAssignee} onChange={(e) => setSelectedAssignee(e.target.value)}>
@@ -134,22 +134,24 @@ export default function Assignee_Ticket_Details() {
         ))}
       </Select>
 
-      <Button className="mt-5 w-full" icon={Save} onClick={handleSave} loading={saving} disabled={!t.ticket || !dirty}>
-        {dirty ? "Save changes" : "No changes"}
+      <Button className="mt-4 w-full" icon={Save} onClick={handleSave} loading={saving} disabled={!t.ticket || !dirty}>
+        {dirty ? "Save changes" : "No changes to save"}
       </Button>
-    </Card>
+    </RailSection>
   );
 
   return (
-    <StaffShell role="assignee">
-      <TicketHeader ticket={t.ticket} ticketId={ticketId} backTo="/assignee_dashboard" backLabel="My queue" loading={t.loading} />
-      {t.error && <Alert className="mb-6">{t.error}</Alert>}
+    <StaffShell role="assignee" flush>
       <DetailGrid
+        variant="workspace"
+        header={<TicketHeader ticket={t.ticket} ticketId={ticketId} backTo="/assignee_dashboard" backLabel="My queue" loading={t.loading} />}
         main={
           <>
+            {t.error && <Alert>{t.error}</Alert>}
             <IssueCard ticket={t.ticket} loading={t.loading} />
             <CommentThread
               allowInternal
+              request={t.ticket}
               publicComments={t.publicComments}
               internalComments={t.internalComments}
               currentUser={user}
@@ -161,10 +163,9 @@ export default function Assignee_Ticket_Details() {
           </>
         }
         side={
-          <>
+          <TicketFacts ticket={t.ticket} followersCount={t.followersCount} loading={t.loading}>
             {actions}
-            <TicketFacts ticket={t.ticket} followersCount={t.followersCount} loading={t.loading} />
-          </>
+          </TicketFacts>
         }
       />
     </StaffShell>

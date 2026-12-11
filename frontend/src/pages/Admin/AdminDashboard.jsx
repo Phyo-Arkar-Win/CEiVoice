@@ -18,7 +18,7 @@ function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const p = payload[0];
   return (
-    <div className="rounded-xl bg-ink-900 px-3 py-2 text-xs text-white shadow-lift">
+    <div className="rounded-xl bg-ink-900 px-3 py-2 text-xs text-ink-50 shadow-lift">
       <p className="text-ink-400">{p.payload.name}</p>
       <p className="mt-0.5 text-sm font-semibold tabular-nums">
         {p.value} ticket{p.value === 1 ? "" : "s"}
@@ -171,7 +171,7 @@ export default function Admin_Dashboard() {
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="font-display text-3xl font-bold tabular-nums">{statusTotal}</span>
+                    <span className="font-display text-3xl font-semibold tabular-nums">{statusTotal}</span>
                     <span className="text-xs text-ink-500">tickets</span>
                   </div>
                 </div>

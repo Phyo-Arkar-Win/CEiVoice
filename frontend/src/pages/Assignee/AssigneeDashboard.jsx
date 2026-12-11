@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, AlarmClock, CalendarCheck2, CircleAlert } from "lucide-react";
 import { StaffShell } from "@/components/layout/AppShell";
 import TicketTable from "@/components/TicketTable";
-import { PageHeader, StatCard } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 
@@ -39,36 +38,22 @@ export default function Assignee_Dashboard() {
   return (
     <StaffShell role="assignee">
       <PageHeader
-        eyebrow="My queue"
-        title={firstName ? `Welcome back, ${firstName}` : "Your queue"}
+        title={firstName ? `${firstName}'s queue` : "My queue"}
         description={
           stats.pastDue > 0
-            ? `You have ${stats.pastDue} overdue ticket${stats.pastDue === 1 ? "" : "s"} — start there.`
-            : "Here's what's assigned to you right now."
+            ? `${stats.pastDue} ticket${stats.pastDue === 1 ? " is" : "s are"} overdue. They're at the top of the list.`
+            : stats.dueToday > 0
+              ? `${stats.dueToday} ticket${stats.dueToday === 1 ? " is" : "s are"} due today.`
+              : "Tickets assigned to you, nearest deadline first."
         }
       />
 
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        <StatCard label="Active" value={stats.active} icon={Activity} tone="brand" loading={loading} />
-        <StatCard label="Near deadline" value={stats.nearDeadline} icon={AlarmClock} tone="amber" loading={loading} />
-        <StatCard label="Due today" value={stats.dueToday} icon={CalendarCheck2} tone="sky" loading={loading} />
-        <StatCard
-          label="Past due"
-          value={stats.pastDue}
-          icon={CircleAlert}
-          tone="rose"
-          loading={loading}
-          className={stats.pastDue > 0 ? "ring-rose-200" : ""}
-        />
-      </div>
-
       <TicketTable
-        title="Assigned to you"
         tickets={tickets}
         loading={loading}
         onOpen={(t) => navigate(`/assignee_ticket_details/${encodeURIComponent(t._id)}`, { state: { ticketId: t._id } })}
-        emptyTitle="Inbox zero 🎉"
-        emptyDescription="Nothing is assigned to you right now."
+        emptyTitle="Nothing assigned to you"
+        emptyDescription="New tickets show up here when an admin assigns them to you."
       />
     </StaffShell>
   );

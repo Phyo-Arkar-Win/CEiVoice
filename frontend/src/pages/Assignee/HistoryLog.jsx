@@ -140,7 +140,7 @@ export default function Assignee_Historylog() {
         <div className="space-y-8">
           {groups.map(([day, items]) => (
             <section key={day}>
-              <h2 className="sticky top-14 z-10 -mx-1 mb-3 bg-ink-50/90 px-1 py-1 font-sans text-xs font-semibold tracking-wide text-ink-400 uppercase backdrop-blur lg:top-0">
+              <h2 className="sticky top-14 z-10 -mx-1 mb-3 bg-ink-50/90 px-1 py-1 font-sans text-[13px] font-semibold text-ink-500 backdrop-blur lg:top-0">
                 {day}
               </h2>
               <Card className="divide-y divide-ink-100">

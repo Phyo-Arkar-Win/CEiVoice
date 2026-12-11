@@ -44,7 +44,7 @@ export function ToastProvider({ children }) {
           <div
             key={t.id}
             className={cx(
-              "pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-2xl bg-ink-900 px-4 py-3.5 text-white shadow-lift ring-1 ring-white/10"
+              "pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-md bg-ink-900 px-3.5 py-3 text-ink-50 shadow-lift"
             )}
           >
             <span className="mt-0.5">{ICONS[t.tone]}</span>
@@ -54,7 +54,7 @@ export function ToastProvider({ children }) {
             </div>
             <button
               onClick={() => dismiss(t.id)}
-              className="-mr-1 rounded-lg p-1 text-ink-400 hover:bg-white/10 hover:text-white"
+              className="-mr-1 rounded-lg p-1 text-ink-400 hover:bg-ink-50/10 hover:text-ink-50"
               aria-label="Dismiss"
             >
               <X className="size-4" />

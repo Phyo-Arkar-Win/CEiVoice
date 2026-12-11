@@ -28,9 +28,8 @@ export default function Tickets() {
   return (
     <StaffShell role="admin">
       <PageHeader
-        eyebrow="Admin console"
         title="All tickets"
-        description="Every published ticket across all categories and assignees."
+        description="Every published ticket. Overdue tickets are listed first."
         actions={
           <Button variant="secondary" icon={Inbox} onClick={() => navigate("/drafts")}>
             Review drafts
@@ -41,8 +40,8 @@ export default function Tickets() {
         tickets={tickets}
         loading={loading}
         onOpen={(t) => navigate(`/admin_ticket_details/${encodeURIComponent(t._id)}`, { state: { ticketId: t._id, ticket: t } })}
-        emptyTitle="No tickets yet"
-        emptyDescription="Publish a draft and it'll show up here."
+        emptyTitle="No published tickets yet"
+        emptyDescription="Tickets appear here once you publish them from the draft inbox."
       />
     </StaffShell>
   );

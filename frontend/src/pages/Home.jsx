@@ -1,180 +1,169 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles, MessageSquareText, Route, BellRing, Search, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { SendHorizontal, Search } from "lucide-react";
 import { PublicHeader, Logo } from "@/components/layout/AppShell";
-import { StatusBadge, Avatar } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
+import { saveDraftRequest } from "@/lib/draftRequest";
 
-const STEPS = [
+/** What happens to a request, in order: the same four stages requesters see on their tracker. */
+const STAGES = [
+  { title: "Received", body: "You get a tracking ID by email straight away." },
   {
-    icon: MessageSquareText,
-    title: "Describe it in your words",
-    body: "No forms or categories to wrestle with. Just tell us what's going on — one box, plain language.",
+    title: "Triaged",
+    body: "AI drafts the ticket; an admin checks it and picks the right person.",
   },
   {
-    icon: Sparkles,
-    title: "AI drafts and routes it",
-    body: "CEiVoice summarises your request, spots duplicates and suggests the right person on staff.",
+    title: "In progress",
+    body: "Staff work on it. Replies and status changes reach you as they happen.",
   },
   {
-    icon: BellRing,
-    title: "Track every step",
-    body: "Get an email with your tracking ID, follow status changes and reply to the team any time.",
+    title: "Resolved",
+    body: "The ticket is closed, and you can still read the whole conversation.",
   },
 ];
 
-/** Decorative product preview on the right of the hero. */
-function HeroPreview() {
+const STAFF_HOME = {
+  admin: "/admin_dashboard",
+  assignee: "/assignee_dashboard",
+};
+
+function RequestBox() {
+  const { role } = useAuth();
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+
+  if (STAFF_HOME[role]) {
+    return (
+      <div className="mt-8">
+        <Link
+          to={STAFF_HOME[role]}
+          className="inline-flex h-11 items-center rounded-md bg-ink-900 px-5 text-[15px] font-medium text-ink-50 hover:bg-ink-800"
+        >
+          Open your queue
+        </Link>
+      </div>
+    );
+  }
+
+  const submit = (e) => {
+    e.preventDefault();
+    saveDraftRequest(text);
+    navigate(role === "user" ? "/submit" : "/login");
+  };
+
   return (
-    <div className="relative mx-auto w-full max-w-md lg:mx-0">
-      <div className="absolute -inset-10 -z-10 rounded-full bg-brand-400/25 blur-3xl" />
-
-      {/* Back card */}
-      <div className="absolute -top-6 right-6 left-10 rotate-3 rounded-2xl bg-white/70 p-4 shadow-card ring-1 ring-ink-200 backdrop-blur">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs text-ink-400"># 4F1A9C</span>
-          <StatusBadge status="Solved" />
-        </div>
-        <p className="mt-2 text-sm font-medium text-ink-500">Projector in room 402 not detecting HDMI</p>
+    <form
+      onSubmit={submit}
+      className="mt-8 rounded-lg bg-surface ring-1 ring-ink-300 focus-within:ring-2 focus-within:ring-brand-500"
+    >
+      <label htmlFor="home-request" className="sr-only">
+        Describe the problem
+      </label>
+      <textarea
+        id="home-request"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={4}
+        placeholder="The projector in room 402 doesn't detect HDMI from any laptop. It started after the weekend."
+        className="block w-full resize-none rounded-t-lg bg-transparent px-4 pt-3.5 text-[16px] leading-relaxed placeholder:text-ink-400 focus:outline-none"
+      />
+      <div className="flex flex-col gap-3 px-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="pl-1 text-[13px] text-ink-500">
+          {role === "user"
+            ? "You'll review it before it's sent."
+            : "You'll log in, then review it before it's sent."}
+        </p>
+        <Button type="submit" icon={SendHorizontal}>
+          Continue
+        </Button>
       </div>
-
-      {/* Main card */}
-      <div className="relative animate-fade-up rounded-3xl bg-white p-5 shadow-lift ring-1 ring-ink-200 sm:p-6">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs text-ink-400"># 7C21E0</span>
-          <StatusBadge status="Solving" />
-        </div>
-        <h3 className="mt-3 text-lg leading-snug font-semibold">Can't access the lab VPN since this morning's update</h3>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-200">
-            <Sparkles className="size-3" /> AI summary
-          </span>
-          <span className="rounded-lg bg-ink-100 px-2 py-1 text-xs font-medium text-ink-600">Network</span>
-          <span className="rounded-lg bg-ink-100 px-2 py-1 text-xs font-medium text-ink-600">Due Fri</span>
-        </div>
-
-        <div className="mt-5 space-y-3 border-t border-ink-100 pt-5">
-          <div className="flex gap-2.5">
-            <Avatar name="Napat K" size="sm" />
-            <div className="rounded-2xl rounded-tl-md bg-ink-50 px-3.5 py-2 text-[13px] text-ink-700 ring-1 ring-ink-200">
-              Rolled back the client config — can you try reconnecting?
-            </div>
-          </div>
-          <div className="flex flex-row-reverse gap-2.5">
-            <Avatar name="You" size="sm" />
-            <div className="rounded-2xl rounded-tr-md bg-ink-900 px-3.5 py-2 text-[13px] text-white">Works now, thank you! 🙌</div>
-          </div>
-        </div>
-
-        <div className="mt-5 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-[13px] text-emerald-800 ring-1 ring-emerald-200">
-          <CheckCircle2 className="size-4" /> Assigned to Network team · 12 min first response
-        </div>
-      </div>
-    </div>
+    </form>
   );
 }
 
 export default function Home() {
-  const { role } = useAuth();
-  const submitTo = role === "user" ? "/submit" : role ? "/" : "/login";
-
   return (
-    <div className="min-h-screen overflow-x-hidden bg-ink-50">
+    <div className="min-h-screen bg-ink-50">
       <PublicHeader />
 
-      {/* Hero */}
-      <section className="bg-grain relative">
-        <div className="mx-auto grid max-w-6xl items-center gap-16 px-4 pt-16 pb-24 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24 lg:pb-32">
-          <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-ink-600 shadow-card ring-1 ring-ink-200">
-              <span className="size-1.5 rounded-full bg-brand-500" />
-              The CEi help desk
-            </span>
-            <h1 className="mt-6 text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] text-ink-900 sm:text-6xl lg:text-[68px]">
-              Every voice,
-              <br />
-              heard and <span className="relative whitespace-nowrap text-brand-500">
-                handled
-                <svg viewBox="0 0 220 12" className="absolute -bottom-2 left-0 w-full" aria-hidden="true">
-                  <path d="M2 9 C 60 2, 160 2, 218 7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-                </svg>
-              </span>
-              .
-            </h1>
-            <p className="mt-7 max-w-lg text-lg leading-relaxed text-ink-600">
-              Report an issue, make a request or share feedback with the CEi team. We'll route it to the right person and keep
-              you posted until it's done.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link
-                to={submitTo}
-                className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-500 px-6 text-[15px] font-medium text-white transition hover:bg-brand-600 hover:shadow-glow"
-              >
-                Submit a request
-                <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                to="/trackticket"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-ink-800 ring-1 ring-ink-200 transition hover:ring-ink-300"
-              >
-                <Search className="size-4 text-ink-400" />
-                Track a ticket
-              </Link>
+      <main>
+        {/* Hero: the request box is the product, so it leads */}
+        <section className="bg-grain border-b border-ink-200">
+          <div className="mx-auto max-w-5xl px-4 pt-16 pb-20 sm:px-6 lg:pt-24">
+            <div className="max-w-3xl">
+              <h1 className="text-[44px] leading-[1.02] text-ink-900 sm:text-[60px]">
+                Tell the CEi team what's wrong.
+              </h1>
+              <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-600">
+                Write it the way you'd say it. We turn it into a ticket, send it
+                to the person who can fix it, and keep you posted until it's
+                done.
+              </p>
+              <RequestBox />
+              <p className="mt-4 flex items-center gap-2 text-[14px] text-ink-500">
+                <Search className="size-4" />
+                Already have a tracking ID?
+                <Link
+                  to="/trackticket"
+                  className="font-medium text-ink-900 underline decoration-ink-300 underline-offset-4 hover:decoration-brand-500"
+                >
+                  Check its status
+                </Link>
+              </p>
             </div>
-            <p className="mt-5 text-sm text-ink-400">Have a tracking ID? You don't need an account to check on it.</p>
           </div>
+        </section>
 
-          <HeroPreview />
-        </div>
-      </section>
+        {/* The life of a request, on the same trace the tracker uses */}
+        <section className="bg-surface">
+          <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
+            <h2 className="font-display text-[28px] leading-tight font-semibold">
+              What happens after you send it
+            </h2>
+            <ol className="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
+              <span
+                className="absolute top-[7px] left-[8px] hidden h-0.5 bg-brand-500 md:block"
+                style={{ right: "calc(25% - 1.125rem - 8px)" }}
+                aria-hidden="true"
+              />
+              <span
+                className="absolute top-[7px] bottom-2 left-[7px] w-0.5 bg-brand-500 md:hidden"
+                aria-hidden="true"
+              />
+              {STAGES.map((stage, i) => (
+                <li key={stage.title} className="relative pl-8 md:pl-0">
+                  <span
+                    className={
+                      "absolute top-0 left-0 size-4 rounded-full md:relative md:block " +
+                      (i === STAGES.length - 1
+                        ? "bg-brand-500"
+                        : "bg-surface ring-[3px] ring-brand-500 ring-inset")
+                    }
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-[15px] font-semibold md:mt-4">
+                    <span className="mr-1.5 text-ink-400 tabular-nums">
+                      {i + 1}.
+                    </span>
+                    {stage.title}
+                  </h3>
+                  <p className="mt-1 max-w-[16rem] text-[14px] leading-relaxed text-ink-600">
+                    {stage.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      </main>
 
-      {/* How it works */}
-      <section className="border-t border-ink-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Route className="size-5 text-brand-500" />
-            <p className="text-xs font-semibold tracking-[0.16em] text-brand-600 uppercase">How it works</p>
-          </div>
-          <h2 className="mt-3 max-w-xl text-3xl font-bold sm:text-4xl">From "something's wrong" to solved, in three steps.</h2>
-
-          <div className="mt-12 grid gap-px overflow-hidden rounded-3xl bg-ink-200 ring-1 ring-ink-200 md:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, body }, i) => (
-              <div key={title} className="group relative bg-white p-8 transition hover:bg-ink-50">
-                <span className="absolute top-7 right-8 font-display text-5xl font-extrabold text-ink-100 transition group-hover:text-brand-100">
-                  {i + 1}
-                </span>
-                <span className="flex size-11 items-center justify-center rounded-xl bg-ink-900 text-white">
-                  <Icon className="size-5" />
-                </span>
-                <h3 className="mt-6 text-lg font-semibold">{title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-500">{body}</p>
-              </div>
-            ))}
-          </div>
+      <footer className="border-t border-ink-200">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-6 text-[13px] text-ink-500 sm:px-6">
+          <Logo />
+          <span>© {new Date().getFullYear()} CEiVoice</span>
         </div>
-      </section>
-
-      {/* CTA band */}
-      <section className="bg-ink-950">
-        <div className="relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden px-4 py-16 sm:px-6 md:flex-row md:items-center">
-          <div className="absolute -top-24 right-0 size-72 rounded-full bg-brand-500/30 blur-3xl" />
-          <div className="relative">
-            <h2 className="text-3xl font-bold text-white">Need help right now?</h2>
-            <p className="mt-2 text-ink-400">Sign in with Google and send us a request in under a minute.</p>
-          </div>
-          <Link
-            to={submitTo}
-            className="relative inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-ink-900 hover:bg-brand-50"
-          >
-            Get started <ArrowRight className="size-4" />
-          </Link>
-        </div>
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 text-sm text-ink-500 sm:px-6">
-            <Logo dark />
-            <span>© {new Date().getFullYear()} CEiVoice</span>
-          </div>
-        </div>
-      </section>
+      </footer>
     </div>
   );
 }

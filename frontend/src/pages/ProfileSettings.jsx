@@ -3,6 +3,7 @@ import { Camera, KeyRound, Mail, ShieldCheck, Trash2, UserRound } from "lucide-r
 import { StaffShell, UserShell } from "@/components/layout/AppShell";
 import { Alert, Avatar, Button, Card, CardHeader, Field, Input, PageHeader } from "@/components/ui";
 import PasswordInput from "@/components/ui/PasswordInput";
+import ThemeSwitch from "@/components/ThemeSwitch";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 import api from "../api/axios";
@@ -160,6 +161,17 @@ function DetailsCard({ user, onSaved }) {
   );
 }
 
+function AppearanceCard() {
+  return (
+    <Card>
+      <CardHeader title="Appearance" description="System follows your device's light or dark setting. Saved on this browser." />
+      <div className="px-5 pb-5">
+        <ThemeSwitch labels />
+      </div>
+    </Card>
+  );
+}
+
 function PasswordCard({ hasPassword, onSaved }) {
   const toast = useToast();
   const [current, setCurrent] = useState("");
@@ -256,6 +268,7 @@ export default function ProfileSettings() {
         {loadError && <Alert>{loadError}</Alert>}
         <PictureCard user={user} onSaved={handleSaved} />
         <DetailsCard user={user} onSaved={handleSaved} />
+        <AppearanceCard />
         <PasswordCard hasPassword={hasPassword} onSaved={handleSaved} />
       </div>
     </Shell>

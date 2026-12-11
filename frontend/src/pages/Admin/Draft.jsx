@@ -31,8 +31,8 @@ function RecommendationGroup({ rec, drafts, onToggle, onSelectAll }) {
   const allChecked = ids.every((id) => drafts.find((d) => String(d._id) === id)?.checked);
 
   return (
-    <div className="rounded-2xl bg-white ring-1 ring-ink-200">
-      <div className="flex items-start gap-3 p-4">
+    <div className="rounded-lg border border-ink-200 bg-surface">
+      <div className="flex items-start gap-3 p-3.5">
         <div className="min-w-0 flex-1 space-y-2">
           {group.map((t, i) => {
             const draft = drafts.find((d) => String(d._id) === String(t._id));
@@ -44,12 +44,12 @@ function RecommendationGroup({ rec, drafts, onToggle, onSelectAll }) {
                 {i > 0 ? (
                   <span className="flex shrink-0 items-center gap-2">
                     <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-ink-100 sm:block">
-                      <span className="block h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600" style={{ width: `${score}%` }} />
+                      <span className="block h-full rounded-full bg-violet-500" style={{ width: `${score}%` }} />
                     </span>
-                    <span className="w-14 text-right font-mono text-xs font-medium text-brand-700">{score}%</span>
+                    <span className="w-14 text-right text-[12px] font-medium text-violet-700 tabular-nums">{score}% match</span>
                   </span>
                 ) : (
-                  <span className="shrink-0 rounded-md bg-ink-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-500 uppercase">Anchor</span>
+                  <span className="shrink-0 text-[12px] text-ink-500">Original</span>
                 )}
               </div>
             );
@@ -66,7 +66,7 @@ function RecommendationGroup({ rec, drafts, onToggle, onSelectAll }) {
         </Button>
       </div>
       {open && mergedTicket && (
-        <div className="animate-fade-up border-t border-dashed border-brand-200 bg-brand-50/40 px-4 py-4 text-sm">
+        <div className="border-t border-dashed border-violet-200 bg-violet-50/50 px-4 py-4 text-sm">
           <p className="font-semibold text-ink-900">{mergedTicket.title || "Untitled recommendation"}</p>
           {mergedTicket.summary && <p className="mt-1.5 text-ink-600">{mergedTicket.summary}</p>}
           {Array.isArray(mergedTicket.resolution_path) && mergedTicket.resolution_path.length > 0 && (
@@ -262,7 +262,7 @@ export default function Draft() {
                         </span>
                       )}
                       {ticket.category && <span className="rounded bg-ink-100 px-1.5 py-px font-medium text-ink-600">{ticket.category}</span>}
-                      {ticket.createdAt && <span>· {relativeTime(ticket.createdAt)}</span>}
+                      {ticket.createdAt && <span>{relativeTime(ticket.createdAt)}</span>}
                     </div>
                   </button>
                   <Button variant="ghost" size="icon" onClick={() => patch(ticket._id, { expanded: !ticket.expanded })} aria-label="Toggle editor">
@@ -271,7 +271,7 @@ export default function Draft() {
                 </div>
 
                 {ticket.expanded && (
-                  <div className="animate-fade-up border-t border-ink-100 bg-ink-50/50 p-4 sm:p-5">
+                  <div className="border-t border-ink-100 bg-ink-50/50 p-4 sm:p-5">
                     <div className="grid gap-4 md:grid-cols-2">
                       <Field label="Title" className="md:col-span-2">
                         <Input value={ticket.title || ""} onChange={(e) => patch(ticket._id, { title: e.target.value })} />
@@ -332,28 +332,26 @@ export default function Draft() {
 
         {/* AI recommendations */}
         <aside className="order-1 xl:sticky xl:top-6 xl:order-2">
-          <div className="rounded-3xl bg-gradient-to-br from-brand-400 via-brand-500 to-amber-400 p-px shadow-lift">
-            <div className="rounded-[23px] bg-gradient-to-b from-brand-50 to-white p-5">
-              <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-ink-900 text-brand-300">
-                  <Sparkles className="size-4" />
-                </span>
+          <div className="rounded-lg border border-violet-200">
+            <div className="rounded-lg bg-violet-50/50 p-4">
+              <div className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 size-4 text-violet-600" />
                 <div>
-                  <p className="font-display font-semibold">AI merge suggestions</p>
-                  <p className="text-xs text-ink-500">Drafts that look like the same issue</p>
+                  <p className="text-[15px] font-semibold">AI merge suggestions</p>
+                  <p className="text-[13px] text-ink-500">Drafts that look like the same issue</p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-3">
                 {recommendationsLoading ? (
                   <div className="space-y-3">
-                    <Skeleton className="h-20 rounded-2xl" />
-                    <Skeleton className="h-20 rounded-2xl" />
+                    <Skeleton className="h-20 rounded-lg" />
+                    <Skeleton className="h-20 rounded-lg" />
                   </div>
                 ) : recommendationsError ? (
-                  <p className="rounded-xl bg-white px-3 py-3 text-sm text-ink-500 ring-1 ring-ink-200">Recommendations are temporarily unavailable.</p>
+                  <p className="rounded-md bg-surface px-3 py-2.5 text-[13px] text-ink-500 ring-1 ring-ink-200">Suggestions couldn't load. Refresh the page to try again.</p>
                 ) : recommendations.length === 0 ? (
-                  <p className="rounded-xl bg-white px-3 py-3 text-sm text-ink-500 ring-1 ring-ink-200">No likely duplicates right now. ✨</p>
+                  <p className="rounded-md bg-surface px-3 py-2.5 text-[13px] text-ink-500 ring-1 ring-ink-200">No drafts look like duplicates right now.</p>
                 ) : (
                   recommendations.map((rec) => (
                     <RecommendationGroup key={rec.ticket._id} rec={rec} drafts={tickets} onToggle={toggleTicketSelection} onSelectAll={setGroupSelection} />
@@ -368,17 +366,17 @@ export default function Draft() {
       {/* Floating selection bar */}
       <div
         className={cx(
-          "fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 transition-all duration-300 lg:pl-64",
+          "fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 transition-all duration-200 lg:pl-56",
           selectedTickets.length ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"
         )}
       >
-        <div className="flex w-full max-w-xl items-center gap-3 rounded-2xl bg-ink-900 p-2 pl-4 text-white shadow-lift ring-1 ring-white/10">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-brand-500 font-mono text-sm font-semibold">{selectedTickets.length}</span>
+        <div className="flex w-full max-w-xl items-center gap-3 rounded-lg bg-ink-900 p-2 pl-3 text-ink-50 shadow-lift">
+          <span className="flex size-7 items-center justify-center rounded-md bg-brand-500 text-[13px] font-semibold tabular-nums">{selectedTickets.length}</span>
           <span className="flex-1 text-sm">
             draft{selectedTickets.length === 1 ? "" : "s"} selected
-            {selectedTickets.length === 1 && <span className="text-ink-400"> · pick one more to merge</span>}
+            {selectedTickets.length === 1 && <span className="text-ink-400">. Select one more to merge.</span>}
           </span>
-          <button onClick={clearSelection} className="rounded-lg p-2 text-ink-400 hover:bg-white/10 hover:text-white" aria-label="Clear selection">
+          <button onClick={clearSelection} className="rounded-lg p-2 text-ink-400 hover:bg-ink-50/10 hover:text-ink-50" aria-label="Clear selection">
             <X className="size-4" />
           </button>
           <Button icon={GitMerge} loading={merging} disabled={selectedTickets.length < 2} onClick={startMerge}>

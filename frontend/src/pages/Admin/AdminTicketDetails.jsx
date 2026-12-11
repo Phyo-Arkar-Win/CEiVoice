@@ -22,15 +22,17 @@ export default function AdminTicketDetails() {
   });
 
   return (
-    <StaffShell role="admin">
-      <TicketHeader ticket={t.ticket} ticketId={ticketId} backTo="/tickets" backLabel="All tickets" loading={t.loading} />
-      {t.error && <Alert className="mb-6">{t.error}</Alert>}
+    <StaffShell role="admin" flush>
       <DetailGrid
+        variant="workspace"
+        header={<TicketHeader ticket={t.ticket} ticketId={ticketId} backTo="/tickets" backLabel="All tickets" loading={t.loading} />}
         main={
           <>
+            {t.error && <Alert>{t.error}</Alert>}
             <IssueCard ticket={t.ticket} loading={t.loading} />
             <CommentThread
               allowInternal
+              request={t.ticket}
               publicComments={t.publicComments}
               internalComments={t.internalComments}
               currentUser={user}

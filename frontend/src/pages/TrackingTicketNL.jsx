@@ -38,10 +38,9 @@ export default function TrackTicket() {
     <div className="min-h-screen bg-ink-50">
       <PublicHeader />
       <div className="bg-grain">
-        <div className="mx-auto max-w-3xl animate-fade-up px-4 pt-14 pb-20 sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 pt-14 pb-20 sm:px-6">
           <div className="text-center">
-            <p className="text-xs font-semibold tracking-[0.16em] text-brand-600 uppercase">Ticket status</p>
-            <h1 className="mt-2 text-4xl font-bold sm:text-5xl">Where's my request?</h1>
+            <h1 className="text-[40px] leading-tight sm:text-[48px]">Where's my request?</h1>
             <p className="mx-auto mt-3 max-w-md text-ink-500">
               Enter the tracking ID from your confirmation email and the address you submitted with.
             </p>

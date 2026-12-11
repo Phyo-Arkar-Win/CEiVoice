@@ -1,51 +1,46 @@
-import { Sparkles, ShieldCheck, Clock3 } from "lucide-react";
 import { Logo } from "./AppShell";
+import { StatusTimeline } from "@/components/TrackResult";
+import ThemeSwitch from "@/components/ThemeSwitch";
 
 const POINTS = [
-  { icon: Sparkles, text: "AI summarises and routes each request to the right team" },
-  { icon: Clock3, text: "Live status, deadlines and replies in one place" },
-  { icon: ShieldCheck, text: "Internal notes stay private to staff" },
+  "Describe the problem in your own words. AI drafts the ticket for you.",
+  "Follow the status and reply to staff in one place.",
+  "Staff notes stay internal; you only see replies meant for you.",
 ];
 
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_1.05fr]">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[1fr_1fr]">
       {/* Form side */}
-      <div className="flex flex-col px-6 py-6 sm:px-10">
-        <Logo />
+      <div className="flex flex-col px-6 py-5 sm:px-10">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeSwitch variant="button" />
+        </div>
         <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-[380px] animate-fade-up">
-            <h1 className="text-3xl font-bold">{title}</h1>
-            {subtitle && <p className="mt-2 text-ink-500">{subtitle}</p>}
-            <div className="mt-8">{children}</div>
-            {footer && <div className="mt-8 text-center text-sm text-ink-500">{footer}</div>}
+          <div className="w-full max-w-[360px]">
+            <h1 className="text-[32px] leading-tight">{title}</h1>
+            {subtitle && <p className="mt-1.5 text-[15px] text-ink-500">{subtitle}</p>}
+            <div className="mt-7">{children}</div>
+            {footer && <div className="mt-7 text-center text-[14px] text-ink-500">{footer}</div>}
           </div>
         </div>
       </div>
 
-      {/* Brand side */}
-      <div className="relative hidden overflow-hidden bg-ink-950 lg:block">
-        <div className="absolute -top-32 -right-32 size-[520px] rounded-full bg-brand-500/40 blur-[120px]" />
-        <div className="absolute bottom-0 -left-20 size-80 rounded-full bg-brand-700/30 blur-[100px]" />
-        <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
-        <div className="relative flex h-full flex-col justify-end p-14">
-          <p className="font-display text-[44px] leading-[1.05] font-bold tracking-tight text-white">
-            Less chasing.
-            <br />
-            <span className="text-brand-400">More solving.</span>
-          </p>
-          <ul className="mt-10 space-y-4">
-            {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-[15px] text-ink-300">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-white/[0.06] ring-1 ring-white/10">
-                  <Icon className="size-4 text-brand-400" />
-                </span>
+      {/* Context side: what a request looks like once it's in */}
+      <div className="bg-grain hidden border-l border-ink-200 bg-ink-50 lg:flex lg:flex-col lg:justify-center lg:px-14">
+        <div className="max-w-md">
+          <p className="font-display text-[36px] leading-[1.08] font-semibold text-ink-900">From a sentence to a fix, and you can see every step.</p>
+          <div className="mt-8 rounded-lg border border-ink-200 bg-surface px-5 py-4">
+            <p className="text-[14px] font-medium text-ink-900">Lab VPN drops after the latest update</p>
+            <div className="mt-3">
+              <StatusTimeline status="Solving" />
+            </div>
+          </div>
+          <ul className="mt-8 space-y-3 text-[14px] leading-relaxed text-ink-600">
+            {POINTS.map((text) => (
+              <li key={text} className="flex gap-3">
+                <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
                 {text}
               </li>
             ))}
@@ -58,7 +53,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
 
 export function OrDivider() {
   return (
-    <div className="my-6 flex items-center gap-3 text-xs font-medium tracking-wide text-ink-400 uppercase">
+    <div className="my-5 flex items-center gap-3 text-[13px] text-ink-400">
       <div className="h-px flex-1 bg-ink-200" />
       or
       <div className="h-px flex-1 bg-ink-200" />

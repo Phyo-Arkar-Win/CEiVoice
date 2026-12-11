@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import AuthLayout, { OrDivider } from "@/components/layout/AuthLayout";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import PasswordInput from "@/components/ui/PasswordInput";
-import { homeForRole } from "./Login";
+import { afterSignIn } from "./Login";
 
 export default function Signup() {
   const [username, setUsername] = useState("");
@@ -24,7 +24,7 @@ export default function Signup() {
 
   const finish = (user) => {
     login(user);
-    navigate(homeForRole(user.role)); // auto login after signup since backend sets cookies
+    navigate(afterSignIn(user.role)); // auto login after signup since backend sets cookies
   };
 
   const handleManualSignup = async (e) => {
@@ -66,7 +66,7 @@ export default function Signup() {
       }
     >
       <div className="flex justify-center [&>div]:w-full">
-        <GoogleLogin onSuccess={handleGoogleLoginSuccess} onError={() => setError("Google login failed.")} text="signup_with" width="380" shape="pill" size="large" />
+        <GoogleLogin onSuccess={handleGoogleLoginSuccess} onError={() => setError("Google login failed.")} text="signup_with" width="360" shape="pill" size="large" />
       </div>
 
       <OrDivider />

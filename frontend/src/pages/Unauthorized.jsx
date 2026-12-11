@@ -10,16 +10,16 @@ function ErrorPage({ code, icon: Icon, title, description }) {
     <div className="min-h-screen bg-ink-50">
       <PublicHeader />
       <div className="bg-grain flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
-        <div className="max-w-md animate-fade-up text-center">
-          <div className="mx-auto mb-6 flex size-14 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-card ring-1 ring-ink-200">
+        <div className="max-w-md text-center">
+          <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-surface text-brand-600 ring-1 ring-ink-200">
             <Icon className="size-6" />
           </div>
           <p className="font-mono text-sm text-ink-400">Error {code}</p>
-          <h1 className="mt-2 text-4xl font-bold">{title}</h1>
+          <h1 className="mt-2 text-[36px] leading-tight">{title}</h1>
           <p className="mt-3 text-ink-500">{description}</p>
           <Link
             to={home}
-            className="mt-8 inline-flex h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-medium text-white hover:bg-ink-800"
+            className="mt-8 inline-flex h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-medium text-ink-50 hover:bg-ink-800"
           >
             <ArrowLeft className="size-4" /> Back to safety
           </Link>

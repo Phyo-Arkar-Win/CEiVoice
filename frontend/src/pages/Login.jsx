@@ -4,12 +4,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { Mail } from "lucide-react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { readDraftRequest } from "@/lib/draftRequest";
 import AuthLayout, { OrDivider } from "@/components/layout/AuthLayout";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 export const homeForRole = (role) =>
   role === "admin" ? "/admin_dashboard" : role === "assignee" ? "/assignee_dashboard" : "/dashboard";
+
+/** Where to go after signing in: back to an unsent request from the landing page, if there is one. */
+export const afterSignIn = (role) => (role === "user" && readDraftRequest() ? "/submit" : homeForRole(role));
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -21,7 +25,7 @@ export default function Login() {
 
   const finish = (user) => {
     login(user);
-    navigate(homeForRole(user.role));
+    navigate(afterSignIn(user.role));
   };
 
   const handleManualLogin = async (e) => {
@@ -62,7 +66,7 @@ export default function Login() {
       }
     >
       <div className="flex justify-center [&>div]:w-full">
-        <GoogleLogin onSuccess={handleGoogleLoginSuccess} onError={() => setError("Google login failed.")} width="380" shape="pill" size="large" />
+        <GoogleLogin onSuccess={handleGoogleLoginSuccess} onError={() => setError("Google login failed.")} width="360" shape="pill" size="large" />
       </div>
 
       <OrDivider />

@@ -6,20 +6,19 @@ export const cx = (...classes) => classes.filter(Boolean).join(" ");
 /* ─── Button ──────────────────────────────────────────────────────────────── */
 
 const BUTTON_VARIANTS = {
-  primary:
-    "bg-brand-500 text-white shadow-[0_1px_0_rgb(255_255_255/0.2)_inset] hover:bg-brand-600 hover:shadow-glow active:bg-brand-700",
-  dark: "bg-ink-900 text-white hover:bg-ink-800 active:bg-ink-950",
+  primary: "bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700",
+  dark: "bg-ink-900 text-ink-50 hover:bg-ink-800 active:bg-ink-950",
   secondary:
-    "bg-white text-ink-800 ring-1 ring-inset ring-ink-200 hover:bg-ink-50 hover:ring-ink-300",
+    "bg-surface text-ink-800 ring-1 ring-inset ring-ink-200 hover:bg-ink-50 hover:ring-ink-300",
   ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
-  danger: "bg-white text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50",
+  danger: "bg-surface text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50",
 };
 
 const BUTTON_SIZES = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-xl",
-  lg: "h-12 px-6 text-[15px] gap-2 rounded-xl",
-  icon: "h-9 w-9 rounded-lg",
+  sm: "h-7 px-2.5 text-[13px] gap-1.5 rounded-md",
+  md: "h-9 px-3.5 text-[14px] gap-2 rounded-md",
+  lg: "h-11 px-5 text-[15px] gap-2 rounded-md",
+  icon: "h-8 w-8 rounded-md",
 };
 
 export const Button = forwardRef(function Button(
@@ -32,7 +31,7 @@ export const Button = forwardRef(function Button(
       disabled={disabled || loading}
       className={cx(
         "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-all duration-150",
-        "disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
+        "disabled:pointer-events-none disabled:opacity-50",
         BUTTON_VARIANTS[variant],
         BUTTON_SIZES[size],
         className
@@ -49,7 +48,7 @@ export const Button = forwardRef(function Button(
 
 export function Card({ className, children, ...props }) {
   return (
-    <div className={cx("rounded-2xl bg-white shadow-card ring-1 ring-ink-200/70", className)} {...props}>
+    <div className={cx("rounded-lg border border-ink-200 bg-surface", className)} {...props}>
       {children}
     </div>
   );
@@ -57,9 +56,9 @@ export function Card({ className, children, ...props }) {
 
 export function CardHeader({ title, description, action, className }) {
   return (
-    <div className={cx("flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6", className)}>
+    <div className={cx("flex items-start justify-between gap-4 px-5 pt-4 pb-3", className)}>
       <div className="min-w-0">
-        <h2 className="text-[17px] font-semibold text-ink-900">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-ink-900">{title}</h2>
         {description && <p className="mt-0.5 text-sm text-ink-500">{description}</p>}
       </div>
       {action}
@@ -69,15 +68,13 @@ export function CardHeader({ title, description, action, className }) {
 
 /* ─── Page header ─────────────────────────────────────────────────────────── */
 
+// eslint-disable-next-line no-unused-vars -- `eyebrow` is still passed by older pages; it is intentionally not shown.
 export function PageHeader({ eyebrow, title, description, actions, className }) {
   return (
-    <div className={cx("mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cx("mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
-        {eyebrow && (
-          <p className="mb-1.5 text-xs font-semibold tracking-[0.14em] text-brand-600 uppercase">{eyebrow}</p>
-        )}
-        <h1 className="text-[28px] leading-tight font-bold text-ink-900 sm:text-[32px]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-[15px] text-ink-500">{description}</p>}
+        <h1 className="text-[28px] leading-[1.1] text-ink-900">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-ink-500">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -87,24 +84,33 @@ export function PageHeader({ eyebrow, title, description, actions, className }) 
 /* ─── Status badge ────────────────────────────────────────────────────────── */
 
 export const STATUS_STYLES = {
-  Draft: { badge: "bg-ink-100 text-ink-700 ring-ink-200", dot: "bg-ink-400", hex: "#a39b8f" },
-  New: { badge: "bg-sky-50 text-sky-700 ring-sky-200", dot: "bg-sky-500", hex: "#0ea5e9" },
-  Solving: { badge: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500", hex: "#f59e0b" },
-  Solved: { badge: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500", hex: "#10b981" },
-  Failed: { badge: "bg-rose-50 text-rose-700 ring-rose-200", dot: "bg-rose-500", hex: "#f43f5e" },
+  Draft: { badge: "text-violet-700", dot: "bg-violet-500", ring: "ring-violet-500", hex: "#7c5ce0", label: "Draft" },
+  New: { badge: "text-blue-700", dot: "bg-blue-600", ring: "ring-blue-600", hex: "#2b62d9", label: "New" },
+  Solving: { badge: "text-amber-800", dot: "bg-amber-500", ring: "ring-amber-500", hex: "#d18f13", label: "Solving" },
+  Solved: { badge: "text-emerald-700", dot: "bg-emerald-600", ring: "ring-emerald-600", hex: "#1d7f55", label: "Solved" },
+  Failed: { badge: "text-ink-600", dot: "bg-ink-400", ring: "ring-ink-400", hex: "#9aa0ac", label: "Failed" },
 };
+
+/** The status mark on its own: a filled dot, half-filled while someone is working on it. */
+export function StatusDot({ status, className }) {
+  const style = STATUS_STYLES[status] || STATUS_STYLES.Draft;
+  if (status === "Solving") {
+    return (
+      <span
+        aria-hidden="true"
+        className={cx("inline-block size-2.5 shrink-0 rounded-full ring-[1.5px] ring-inset", style.ring, className)}
+        style={{ background: `linear-gradient(90deg, ${style.hex} 50%, transparent 50%)` }}
+      />
+    );
+  }
+  return <span aria-hidden="true" className={cx("inline-block size-2.5 shrink-0 rounded-full", style.dot, className)} />;
+}
 
 export function StatusBadge({ status, className }) {
   const style = STATUS_STYLES[status] || STATUS_STYLES.Draft;
   return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset",
-        style.badge,
-        className
-      )}
-    >
-      <span className={cx("size-1.5 rounded-full", style.dot, status === "Solving" && "animate-pulse")} />
+    <span className={cx("inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap", style.badge, className)}>
+      <StatusDot status={status} />
       {status || "Unknown"}
     </span>
   );
@@ -114,7 +120,7 @@ export function Tag({ children, className, onRemove }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium text-ink-700",
+        "inline-flex items-center gap-1 rounded bg-ink-100 px-1.5 py-0.5 text-xs font-medium text-ink-700",
         className
       )}
     >
@@ -152,7 +158,7 @@ export function TicketId({ id, className, copyable = true }) {
   };
 
   return (
-    <span className={cx("group/id inline-flex items-center gap-1 font-mono text-xs text-ink-500", className)} title={String(id)}>
+    <span className={cx("group/id inline-flex items-center gap-0.5 font-mono text-[12px] text-ink-500", className)} title={String(id)}>
       <span className="text-ink-300">#</span>
       {shortId(id)}
       {copyable && (
@@ -172,12 +178,12 @@ export function TicketId({ id, className, copyable = true }) {
 /* ─── Avatar ──────────────────────────────────────────────────────────────── */
 
 const AVATAR_TONES = [
-  "bg-brand-100 text-brand-800",
-  "bg-sky-100 text-sky-800",
-  "bg-emerald-100 text-emerald-800",
-  "bg-violet-100 text-violet-800",
-  "bg-amber-100 text-amber-800",
-  "bg-rose-100 text-rose-800",
+  "bg-orange-100 text-orange-900",
+  "bg-blue-100 text-blue-900",
+  "bg-emerald-100 text-emerald-900",
+  "bg-violet-100 text-violet-900",
+  "bg-amber-100 text-amber-900",
+  "bg-slate-200 text-slate-800",
 ];
 
 export function initials(name = "") {
@@ -215,12 +221,12 @@ export function Avatar({ name, src, size = "md", className }) {
 /* ─── Form fields ─────────────────────────────────────────────────────────── */
 
 const FIELD_BASE =
-  "w-full rounded-xl bg-white px-3.5 text-[15px] text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-400 transition-shadow " +
-  "hover:ring-ink-300 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-ink-50 disabled:text-ink-500";
+  "w-full rounded-md bg-surface px-3 text-[14px] text-ink-900 ring-1 ring-inset ring-ink-300 placeholder:text-ink-400 transition-shadow " +
+  "hover:ring-ink-400 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:bg-ink-50 disabled:text-ink-500 disabled:ring-ink-200";
 
 export function Label({ children, htmlFor, hint, className }) {
   return (
-    <label htmlFor={htmlFor} className={cx("mb-1.5 flex items-baseline justify-between text-sm font-medium text-ink-700", className)}>
+    <label htmlFor={htmlFor} className={cx("mb-1.5 flex items-baseline justify-between text-[13px] font-medium text-ink-700", className)}>
       <span>{children}</span>
       {hint && <span className="text-xs font-normal text-ink-400">{hint}</span>}
     </label>
@@ -244,12 +250,12 @@ export const Input = forwardRef(function Input({ className, icon: Icon, ...props
   if (Icon) {
     return (
       <div className="relative">
-        <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-400" />
-        <input ref={ref} className={cx(FIELD_BASE, "h-11 pl-10", className)} {...props} />
+        <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" />
+        <input ref={ref} className={cx(FIELD_BASE, "h-10 pl-9", className)} {...props} />
       </div>
     );
   }
-  return <input ref={ref} className={cx(FIELD_BASE, "h-11", className)} {...props} />;
+  return <input ref={ref} className={cx(FIELD_BASE, "h-10", className)} {...props} />;
 });
 
 export const Textarea = forwardRef(function Textarea({ className, ...props }, ref) {
@@ -259,19 +265,19 @@ export const Textarea = forwardRef(function Textarea({ className, ...props }, re
 export const Select = forwardRef(function Select({ className, children, ...props }, ref) {
   return (
     <div className="relative">
-      <select ref={ref} className={cx(FIELD_BASE, "h-11 appearance-none pr-10", className)} {...props}>
+      <select ref={ref} className={cx(FIELD_BASE, "h-10 appearance-none pr-9", className)} {...props}>
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink-400" />
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-400" />
     </div>
   );
 });
 
 /* ─── Segmented control ───────────────────────────────────────────────────── */
 
-export function Segmented({ options, value, onChange, className }) {
+export function Segmented({ options, value, onChange, className, bordered = true }) {
   return (
-    <div className={cx("inline-flex rounded-xl bg-ink-100 p-1", className)} role="tablist">
+    <div className={cx("inline-flex gap-1", bordered && "border-b border-ink-200", className)} role="tablist">
       {options.map((opt) => {
         const item = typeof opt === "object" ? opt : { value: opt, label: opt };
         const active = item.value === value;
@@ -283,13 +289,13 @@ export function Segmented({ options, value, onChange, className }) {
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cx(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all",
-              active ? "bg-white text-ink-900 shadow-card" : "text-ink-500 hover:text-ink-800"
+              "-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 pt-1 pb-2 text-[13px] font-medium whitespace-nowrap transition-colors",
+              active ? "border-brand-500 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-800"
             )}
           >
             {item.label}
             {item.count !== undefined && (
-              <span className={cx("rounded-md px-1.5 text-[11px] tabular-nums", active ? "bg-ink-100 text-ink-700" : "text-ink-400")}>
+              <span className={cx("text-[12px] tabular-nums", active ? "text-ink-600" : "text-ink-400")}>
                 {item.count}
               </span>
             )}
@@ -313,12 +319,8 @@ export function Skeleton({ className, ...props }) {
 export function EmptyState({ icon: Icon, title, description, action, className }) {
   return (
     <div className={cx("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      {Icon && (
-        <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-ink-100 text-ink-500 ring-1 ring-ink-200">
-          <Icon className="size-5" />
-        </div>
-      )}
-      <p className="font-display text-base font-semibold text-ink-900">{title}</p>
+      {Icon && <Icon className="mb-3 size-6 text-ink-300" strokeWidth={1.5} />}
+      <p className="text-[15px] font-semibold text-ink-900">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-ink-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -332,7 +334,7 @@ export function Alert({ tone = "error", children, className }) {
     info: "bg-sky-50 text-sky-800 ring-sky-200",
   };
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-xl px-4 py-3 text-sm ring-1 ring-inset", tones[tone], className)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-md px-3.5 py-2.5 text-[13px] ring-1 ring-inset", tones[tone], className)}>
       {children}
     </div>
   );
@@ -351,23 +353,17 @@ export function StatCard({ label, value, icon: Icon, tone = "ink", hint, loading
     violet: "bg-violet-100 text-violet-700",
   };
   return (
-    <Card className={cx("relative overflow-hidden p-5", className)}>
-      <div className="flex items-start justify-between">
-        <p className="text-[13px] font-medium text-ink-500">{label}</p>
-        {Icon && (
-          <span className={cx("flex size-8 items-center justify-center rounded-lg", tones[tone])}>
-            <Icon className="size-4" />
-          </span>
-        )}
-      </div>
+    <Card className={cx("relative overflow-hidden px-4 py-3.5", className)}>
+      <p className="flex items-center gap-1.5 text-[13px] text-ink-500">
+        {Icon && <Icon className={cx("size-3.5", tones[tone]?.split(" ")[1])} />}
+        {label}
+      </p>
       {loading ? (
-        <Skeleton className="mt-3 h-8 w-20" />
+        <Skeleton className="mt-2 h-7 w-16" />
       ) : (
-        <p className="mt-2 truncate font-display text-[30px] leading-none font-bold tracking-tight text-ink-900 tabular-nums">
-          {value}
-        </p>
+        <p className="mt-1 truncate font-display text-[30px] leading-none font-semibold text-ink-900 tabular-nums">{value}</p>
       )}
-      {hint && <p className="mt-2 text-xs text-ink-400">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-ink-400">{hint}</p>}
     </Card>
   );
 }
@@ -377,7 +373,7 @@ export function StatCard({ label, value, icon: Icon, tone = "ink", hint, loading
 export function DetailItem({ label, children, className }) {
   return (
     <div className={className}>
-      <dt className="text-xs font-medium tracking-wide text-ink-400 uppercase">{label}</dt>
+      <dt className="text-[13px] text-ink-500">{label}</dt>
       <dd className="mt-1 text-sm text-ink-900">{children}</dd>
     </div>
   );
@@ -425,11 +421,15 @@ export function Deadline({ value, muted }) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return <span>{String(value)}</span>;
   const days = Math.ceil((date - new Date()) / 86400000);
-  const tone = muted ? "text-ink-600" : days < 0 ? "text-rose-600" : days <= 2 ? "text-amber-700" : "text-ink-600";
+  const overdue = !muted && days < 0;
+  const tone = muted ? "text-ink-600" : overdue ? "text-alert-600" : days <= 2 ? "text-amber-700" : "text-ink-600";
   return (
     <span className={cx("inline-flex flex-col", tone)}>
-      <span className="text-sm tabular-nums">{formatDate(value)}</span>
-      {!muted && <span className="text-[11px] opacity-75">{relativeTime(value)}</span>}
+      <span className="inline-flex items-center gap-1.5 text-[13px] tabular-nums">
+        {overdue && <span className="size-1.5 rounded-full bg-alert-500" aria-hidden="true" />}
+        {formatDate(value)}
+      </span>
+      {!muted && <span className="text-[11px] opacity-80">{overdue ? `Overdue, ${relativeTime(value)}` : relativeTime(value)}</span>}
     </span>
   );
 }

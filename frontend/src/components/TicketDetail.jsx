@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CalendarClock, FolderOpen, UserRound, Users, Eye } from "lucide-react";
+import { ChevronLeft, Sparkles } from "lucide-react";
 import api from "@/api/axios";
-import { Avatar, Card, Deadline, Skeleton, StatusBadge, TicketId, cx, formatDateTime } from "@/components/ui";
+import { Avatar, Deadline, Skeleton, StatusBadge, TicketId, cx, formatDateTime } from "@/components/ui";
 
 const byDate = (a, b) => new Date(a.createdAt || a.timestamp) - new Date(b.createdAt || b.timestamp);
 
@@ -114,81 +114,89 @@ export function useCommentPoster({ ticketId, ticket, user, defaultRole, setPubli
 
 /* ─── Presentational pieces ───────────────────────────────────────────────── */
 
+/** Breadcrumb bar and title. `compact` is the staff workspace version. */
 export function TicketHeader({ ticket, ticketId, backTo, backLabel = "Back", loading }) {
   return (
-    <div className="mb-6">
-      <Link to={backTo} className="group mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-900">
-        <ArrowLeft className="size-4 transition group-hover:-translate-x-0.5" />
-        {backLabel}
-      </Link>
+    <div>
+      <nav className="flex items-center gap-1.5 text-[13px] text-ink-500" aria-label="Breadcrumb">
+        <Link to={backTo} className="inline-flex items-center gap-1 rounded hover:text-ink-900">
+          <ChevronLeft className="size-4" />
+          {backLabel}
+        </Link>
+        <span className="text-ink-300">/</span>
+        <TicketId id={ticket?._id || ticketId} />
+      </nav>
       {loading && !ticket ? (
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-9 w-2/3" />
-        </div>
+        <Skeleton className="mt-3 h-8 w-2/3" />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <TicketId id={ticket?._id || ticketId} />
+          <h1 className="mt-2 text-[26px] leading-[1.15] text-ink-900 sm:text-[30px]">{ticket?.title || "Untitled ticket"}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-500">
             {ticket?.status && <StatusBadge status={ticket.status} />}
-            {ticket?.createdAt && <span className="text-xs text-ink-400">Opened {formatDateTime(ticket.createdAt)}</span>}
+            {ticket?.createdAt && <span>Opened {formatDateTime(ticket.createdAt)}</span>}
+            {ticket?.category && <span>{ticket.category}</span>}
           </div>
-          <h1 className="mt-2 text-2xl leading-tight font-bold sm:text-[30px]">{ticket?.title || "Untitled ticket"}</h1>
         </>
       )}
     </div>
   );
 }
 
+/** AI summary and suggested resolution steps, kept apart from what the requester wrote. */
 export function IssueCard({ ticket, loading }) {
   const steps = Array.isArray(ticket?.resolution_path) ? ticket.resolution_path.filter(Boolean) : [];
+  const hasSummary = ticket?.summary && ticket.summary !== ticket.issue;
+  if (loading && !ticket) {
+    return (
+      <div className="space-y-2">
+        <Skeleton />
+        <Skeleton className="w-5/6" />
+      </div>
+    );
+  }
+  if (!hasSummary && steps.length === 0) return null;
   return (
-    <Card className="p-5 sm:p-6">
-      <h2 className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Original request</h2>
-      {loading && !ticket ? (
-        <div className="mt-3 space-y-2">
-          <Skeleton />
-          <Skeleton className="w-5/6" />
-          <Skeleton className="w-2/3" />
-        </div>
-      ) : (
-        <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-wrap text-ink-800">{ticket?.issue || "—"}</p>
-      )}
-      {ticket?.summary && ticket.summary !== ticket.issue && (
-        <div className="mt-5 border-t border-ink-100 pt-5">
-          <h3 className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Summary</h3>
-          <p className="mt-2 text-sm leading-relaxed text-ink-700">{ticket.summary}</p>
-        </div>
-      )}
+    <section className="rounded-lg bg-violet-50/60 px-4 py-3.5 ring-1 ring-violet-100 ring-inset">
+      <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-violet-900">
+        <Sparkles className="size-3.5" /> AI summary
+      </h2>
+      {hasSummary && <p className="mt-1.5 text-[14px] leading-relaxed text-ink-700">{ticket.summary}</p>}
       {steps.length > 0 && (
-        <div className="mt-5 border-t border-ink-100 pt-5">
-          <h3 className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Resolution path</h3>
-          <ol className="mt-3 space-y-2">
+        <>
+          <h3 className="mt-3 text-[13px] font-semibold text-violet-900">Suggested steps</h3>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-[14px] text-ink-700 marker:text-violet-400">
             {steps.map((s, i) => (
-              <li key={i} className="flex gap-3 text-sm text-ink-700">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-ink-100 font-mono text-[11px] text-ink-600">{i + 1}</span>
-                {s}
-              </li>
+              <li key={i}>{s}</li>
             ))}
           </ol>
-        </div>
+        </>
       )}
-    </Card>
+    </section>
   );
 }
 
 const label = (v, fallback = "—") => (!v ? fallback : typeof v === "object" ? v.name || v.email || fallback : String(v));
 
-function FactRow({ icon: Icon, name, pending, children }) {
+/** One labelled section of the properties rail. */
+export function RailSection({ title, children, className }) {
   return (
-    <div className="flex items-start gap-3 py-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-ink-400" />
-      <span className="w-24 shrink-0 text-sm text-ink-500">{name}</span>
-      <div className="min-w-0 flex-1 text-sm text-ink-900">{pending ? <Skeleton className="w-24" /> : children}</div>
+    <section className={cx("border-b border-ink-200 px-5 py-4 last:border-b-0", className)}>
+      {title && <h2 className="mb-2.5 text-[13px] font-semibold text-ink-900">{title}</h2>}
+      {children}
+    </section>
+  );
+}
+
+function Property({ name, pending, children }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_1fr] items-start gap-2 py-1.5">
+      <dt className="text-[13px] text-ink-500">{name}</dt>
+      <dd className="min-w-0 text-[13px] text-ink-900">{pending ? <Skeleton className="w-24" /> : children}</dd>
     </div>
   );
 }
 
+/** Ticket properties. `children` (e.g. the assignee's status controls) render above them. */
 export function TicketFacts({ ticket, followersCount, loading, children }) {
   const creator = label(ticket?.creator, ticket?.email ? ticket.email.split("@")[0] : "—");
   const assignees =
@@ -197,54 +205,81 @@ export function TicketFacts({ ticket, followersCount, loading, children }) {
       : ticket?.suggested_assignee
         ? [{ name: ticket.suggested_assignee, suggested: true }]
         : [];
-
   const pending = loading && !ticket;
 
   return (
-    <Card className="p-5">
-      <h2 className="mb-1 text-xs font-semibold tracking-wide text-ink-400 uppercase">Details</h2>
-      <div className="divide-y divide-ink-100">
-        <FactRow pending={pending} icon={FolderOpen} name="Category">
-          {ticket?.category ? <span className="rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium">{ticket.category}</span> : "—"}
-        </FactRow>
-        <FactRow pending={pending} icon={CalendarClock} name="Deadline">
-          <Deadline value={ticket?.deadline} muted={ticket?.status === "Solved" || ticket?.status === "Failed"} />
-        </FactRow>
-        <FactRow pending={pending} icon={UserRound} name="Creator">
-          <span className="inline-flex items-center gap-2">
-            <Avatar name={creator} size="sm" />
-            <span className="truncate">{creator}</span>
-          </span>
-        </FactRow>
-        <FactRow pending={pending} icon={Users} name="Assignees">
-          {assignees.length === 0 ? (
-            <span className="text-ink-400">Unassigned</span>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {assignees.map((a, i) => (
-                <span key={a._id || i} className="inline-flex items-center gap-2">
-                  <Avatar name={label(a)} size="sm" />
-                  <span className="truncate">{label(a)}</span>
-                  {a.suggested && <span className="rounded bg-brand-50 px-1.5 text-[10px] font-semibold text-brand-700 uppercase">Suggested</span>}
-                </span>
-              ))}
-            </div>
-          )}
-        </FactRow>
-        <FactRow pending={pending} icon={Eye} name="Followers">
-          {followersCount} {followersCount === 1 ? "person" : "people"}
-        </FactRow>
-      </div>
+    <>
       {children}
-    </Card>
+      <RailSection title="Properties">
+        <dl>
+          <Property pending={pending} name="Status">
+            {ticket?.status ? <StatusBadge status={ticket.status} /> : "—"}
+          </Property>
+          <Property pending={pending} name="Category">
+            {ticket?.category || "—"}
+          </Property>
+          <Property pending={pending} name="Deadline">
+            <Deadline value={ticket?.deadline} muted={ticket?.status === "Solved" || ticket?.status === "Failed"} />
+          </Property>
+          <Property pending={pending} name="Followers">
+            {followersCount} {followersCount === 1 ? "person" : "people"}
+          </Property>
+        </dl>
+      </RailSection>
+      <RailSection title="People">
+        <dl>
+          <Property pending={pending} name="Requester">
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <Avatar name={creator} src={ticket?.creator?.avatar} size="sm" className="size-5 text-[9px]" />
+              <span className="truncate">{creator}</span>
+            </span>
+          </Property>
+          <Property pending={pending} name="Assignees">
+            {assignees.length === 0 ? (
+              <span className="text-ink-400">Unassigned</span>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {assignees.map((a, i) => (
+                  <span key={a._id || i} className="inline-flex min-w-0 items-center gap-2">
+                    <Avatar name={label(a)} src={a.avatar} size="sm" className="size-5 text-[9px]" />
+                    <span className="truncate">{label(a)}</span>
+                    {a.suggested && <span className="text-[12px] text-violet-700">suggested</span>}
+                  </span>
+                ))}
+              </div>
+            )}
+          </Property>
+        </dl>
+      </RailSection>
+    </>
   );
 }
 
-export function DetailGrid({ main, side, className }) {
+/**
+ * Ticket layout. Staff (`workspace`): a full-height split, conversation left and a
+ * properties rail right. Requesters (`page`): the same parts in a calmer single page.
+ */
+export function DetailGrid({ header, main, side, variant = "page", className }) {
+  if (variant === "workspace") {
+    return (
+      <div className={cx("grid min-h-screen lg:grid-cols-[minmax(0,1fr)_20rem]", className)}>
+        <div className="min-w-0">
+          {header && <div className="border-b border-ink-200 px-4 pt-5 pb-4 sm:px-8">{header}</div>}
+          <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8">{main}</div>
+        </div>
+        <aside className="border-t border-ink-200 bg-ink-50/70 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l">
+          {side}
+        </aside>
+      </div>
+    );
+  }
   return (
-    <div className={cx("grid items-start gap-6 lg:grid-cols-[1fr_340px]", className)}>
-      <div className="min-w-0 space-y-6">{main}</div>
-      <div className="space-y-6 lg:sticky lg:top-6">{side}</div>
+    <div className={className}>
+      {header && <div className="mb-6">{header}</div>}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-6">{main}</div>
+        <aside className="overflow-hidden rounded-lg border border-ink-200 bg-surface lg:sticky lg:top-20">{side}</aside>
+      </div>
     </div>
   );
 }
