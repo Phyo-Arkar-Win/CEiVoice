@@ -2,58 +2,45 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 // Keep in sync with the inline script in index.html, which applies the theme before first paint.
 const STORAGE_KEY = "ceivoice:theme";
-const THEMES = ["light", "dark", "system"];
+const THEMES = ["light", "dark"];
 const META_COLOR = { light: "#f3f4f6", dark: "#0e1014" };
 
 const ThemeContext = createContext(null);
 
-const readPreference = () => {
+// Until someone picks a theme, start with the one their device uses.
+const readTheme = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return THEMES.includes(saved) ? saved : "system";
+    if (THEMES.includes(saved)) return saved;
   } catch {
-    return "system";
+    // Storage can be blocked (private mode); fall through to the device setting.
   }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 };
 
-const systemPrefersDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-
-/** Provides the theme preference (light, dark or system) and the theme actually shown. */
+/** Provides the current theme ("light" or "dark") and a setter that remembers the choice. */
 export function ThemeProvider({ children }) {
-  const [preference, setPreference] = useState(readPreference);
-  const [systemDark, setSystemDark] = useState(systemPrefersDark);
-
-  // Follow the operating system while the preference is "system".
-  useEffect(() => {
-    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (!media) return undefined;
-    const onChange = (e) => setSystemDark(e.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-
-  const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;
+  const [theme, setThemeState] = useState(readTheme);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", resolved === "dark");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", META_COLOR[resolved]);
-  }, [resolved]);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", META_COLOR[theme]);
+  }, [theme]);
 
   const value = useMemo(
     () => ({
-      preference,
-      resolved,
-      setPreference: (next) => {
+      theme,
+      setTheme: (next) => {
         if (!THEMES.includes(next)) return;
         try {
           localStorage.setItem(STORAGE_KEY, next);
         } catch {
-          // Storage can be blocked (private mode); the choice still applies for this visit.
+          // The choice still applies for this visit.
         }
-        setPreference(next);
+        setThemeState(next);
       },
     }),
-    [preference, resolved]
+    [theme]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

@@ -164,7 +164,7 @@ function DetailsCard({ user, onSaved }) {
 function AppearanceCard() {
   return (
     <Card>
-      <CardHeader title="Appearance" description="System follows your device's light or dark setting. Saved on this browser." />
+      <CardHeader title="Appearance" description="Choose light or dark. Saved on this browser." />
       <div className="px-5 pb-5">
         <ThemeSwitch labels />
       </div>
