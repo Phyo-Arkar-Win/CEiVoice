@@ -22,7 +22,7 @@ export const toPublicUser = (user) => ({
 
 export const getProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user._id);
+        const user = await User.findById(req.user._id).select('+password');
         if (!user) return res.status(404).json({ message: "User not found." });
         res.status(200).json({ user: toPublicUser(user) });
     } catch (error) {
@@ -38,7 +38,7 @@ export const updateProfile = async (req, res) => {
             return res.status(400).json({ message: `Name must be ${MAX_NAME_LENGTH} characters or fewer.` });
         }
 
-        const user = await User.findByIdAndUpdate(req.user._id, { name }, { new: true, runValidators: true });
+        const user = await User.findByIdAndUpdate(req.user._id, { name }, { new: true, runValidators: true }).select('+password');
         if (!user) return res.status(404).json({ message: "User not found." });
         res.status(200).json({ message: "Profile updated.", user: toPublicUser(user) });
     } catch (error) {
@@ -56,7 +56,7 @@ export const updateAvatar = async (req, res) => {
             return res.status(413).json({ message: "Picture is too large." });
         }
 
-        const user = await User.findByIdAndUpdate(req.user._id, { avatar }, { new: true });
+        const user = await User.findByIdAndUpdate(req.user._id, { avatar }, { new: true }).select('+password');
         if (!user) return res.status(404).json({ message: "User not found." });
         res.status(200).json({ message: "Profile picture updated.", user: toPublicUser(user) });
     } catch (error) {
@@ -66,7 +66,7 @@ export const updateAvatar = async (req, res) => {
 
 export const removeAvatar = async (req, res) => {
     try {
-        const user = await User.findByIdAndUpdate(req.user._id, { $unset: { avatar: 1 } }, { new: true });
+        const user = await User.findByIdAndUpdate(req.user._id, { $unset: { avatar: 1 } }, { new: true }).select('+password');
         if (!user) return res.status(404).json({ message: "User not found." });
         res.status(200).json({ message: "Profile picture removed.", user: toPublicUser(user) });
     } catch (error) {
@@ -81,7 +81,7 @@ export const changePassword = async (req, res) => {
             return res.status(400).json({ message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
         }
 
-        const user = await User.findById(req.user._id);
+        const user = await User.findById(req.user._id).select('+password +refreshTokens');
         if (!user) return res.status(404).json({ message: "User not found." });
 
         // Accounts made with Google sign-in have no password yet; they may set one without a current password.

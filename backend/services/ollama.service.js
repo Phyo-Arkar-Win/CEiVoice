@@ -1,4 +1,5 @@
 import { Ollama } from 'ollama';
+import { OLLAMA_HOST, OLLAMA_MODEL } from '../config/ollama.js';
 
 export const createDraftTicketAI = async (issue, scopeList, assigneesList) => {
     const prompt = `
@@ -57,11 +58,11 @@ User Request Message:
 ${issue}
 `;
 
-    const ollama = new Ollama({ host: 'http://localhost:11434' });
+    const ollama = new Ollama({ host: OLLAMA_HOST });
 
     console.time("ollama")
     const response = await ollama.generate({
-        model: "llama3.2",
+        model: OLLAMA_MODEL,
         prompt,
         format: "json",
         options: {
@@ -146,10 +147,10 @@ ${ticketList}
     // const suggestedassignees = await User.find({ role: "assignee" }, 'name');
     // const assigneesList = assignees.map(assignee => `(${assignee.name}, ${assignee.role})`).join(', ');
 
-    const ollama = new Ollama({ host: 'http://localhost:11434' });
+    const ollama = new Ollama({ host: OLLAMA_HOST });
 
     const response = await ollama.generate({
-        model: "llama3.2",
+        model: OLLAMA_MODEL,
         prompt,
         format: "json",
         options: {

@@ -1,8 +1,8 @@
-import 'dotenv/config';
 import { Ollama } from 'ollama';
+import { OLLAMA_HOST, OLLAMA_EMBEDDING_MODEL } from '../config/ollama.js';
 
-const EMBEDDING_MODEL = process.env.OLLAMA_EMBEDDING_MODEL || 'nomic-embed-text';
-const OLLAMA_HOST = process.env.OLLAMA_HOST || 'http://localhost:11434';
+// Keep existing vectors compatible: embeddings are based only on the original issue.
+export const ticketToEmbeddingText = (ticket) => ticket.issue?.trim() ?? '';
 
 
 export const computeEmbedding = async (text) => {
@@ -13,7 +13,7 @@ export const computeEmbedding = async (text) => {
     const ollama = new Ollama({ host: OLLAMA_HOST });
 
     const response = await ollama.embed({
-        model: EMBEDDING_MODEL,
+        model: OLLAMA_EMBEDDING_MODEL,
         input: text,
     });
 
