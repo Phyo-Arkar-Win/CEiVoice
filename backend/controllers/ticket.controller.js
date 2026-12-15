@@ -6,7 +6,7 @@ import Scope from '../models/scope.js';
 import HistoryLog from '../models/history-log.js';
 import { mergeDraftTicketsAI, createDraftTicketAI } from '../services/ollama.service.js';
 import { sendConfirmationEmail, sendUpdateEmail } from '../services/email/email.service.js';
-import { computeEmbedding } from '../services/embedding.service.js';
+import { computeEmbedding, ticketToEmbeddingText } from '../services/embedding.service.js';
 import { computeAndStoreSimilarities, cleanupRelatedTickets } from '../services/similarity.service.js';
 
 export const getTickets = async (req, res) => {
@@ -58,9 +58,9 @@ export const trackTicket = async (req, res) => {
             if (ticket.email !== email) {
                 return res.status(403).json({ message: 'Incorrect Email or Ticket ID' });
             }
-            res.status(200).json({ id: ticket.id, status: ticket.status, title: ticket.title, issue: ticket.issue });
+            return res.status(200).json({ id: ticket.id, status: ticket.status, title: ticket.title, issue: ticket.issue });
         } catch (error) {
-            res.status(500).json({
+            return res.status(500).json({
                 message: `Error viewing ticket: ${error.message}`,
             });
         }
@@ -540,7 +540,7 @@ export const createDraftTicket = async (req, res) => {
         // Background embedding and compute similarities
         (async () => {
             try {
-                const text = draftTicket.issue?.trim() ?? ''
+                const text = ticketToEmbeddingText(draftTicket);
                 const embedding = await computeEmbedding(text);
                 await Ticket.findByIdAndUpdate(draftTicket._id, { embedding });
                 await computeAndStoreSimilarities(draftTicket._id);
@@ -634,8 +634,10 @@ export const updateTicket = async (req, res) => {
         }
 
         if (reassignedAssignee) {
-            ticket.assignees.push(reassignedAssignee);
-            ticket.assignees.pop(currentAssignee._id);
+            ticket.assignees = ticket.assignees.filter(id => !id.equals(currentAssignee._id));
+            if (!ticket.assignees.some(id => id.equals(reassignedAssignee._id))) {
+                ticket.assignees.push(reassignedAssignee._id);
+            }
             await HistoryLog.create({
                 ticket: ticket._id,
                 action: "AssigneeChange",

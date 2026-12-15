@@ -29,7 +29,7 @@ export const login = async (req, res) => {
 
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+password +refreshTokens');
     if (!user) {
         return res.status(400).json({ message: "Invalid email or password." });
     }
@@ -55,7 +55,7 @@ export const googleLogin = async (req, res) => {
 
         const { email, name, sub: googleId } = ticket.getPayload();
 
-        let user = await User.findOne({ email });
+        let user = await User.findOne({ email }).select('+refreshTokens');
 
         if (!user) {
             user = await User.create({
@@ -109,7 +109,7 @@ export const refreshToken = async (req, res) => {
             process.env.REFRESH_TOKEN_SECRET
         );
 
-        const user = await User.findById(decodedRefreshToken.userId);
+        const user = await User.findById(decodedRefreshToken.userId).select('+refreshTokens');
 
         if (!user) {
             return res.status(403).json({ message: "User not found." });

@@ -1,7 +1,9 @@
 import rateLimit from "express-rate-limit";
 
 // Local testing only: start the server with DISABLE_RATE_LIMIT=true to turn both limits off.
-const skipRateLimit = () => process.env.DISABLE_RATE_LIMIT === "true";
+const skipRateLimit = () =>
+    ['development', 'test'].includes(process.env.NODE_ENV) &&
+    process.env.DISABLE_RATE_LIMIT === "true";
 
 export const globalRateLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
